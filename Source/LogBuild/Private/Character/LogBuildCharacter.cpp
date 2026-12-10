@@ -1,4 +1,4 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright (c) 2026 ProjectGZ. All Rights Reserved.
 
 #include "Character/LogBuildCharacter.h"
 #include "Animation/AnimInstance.h"
