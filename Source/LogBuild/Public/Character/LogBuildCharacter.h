@@ -2,9 +2,11 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+
+#include "CoreMinimal.h"
 #include "Logging/LogMacros.h"
+
 #include "LogBuildCharacter.generated.h"
 
 class UInputComponent;
@@ -15,80 +17,59 @@ struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
 
-/**
- *  A basic first person character
- */
+
+
+
 UCLASS(abstract)
 class ALogBuildCharacter : public ACharacter
 {
 	GENERATED_BODY()
 
-	/** Pawn mesh: first person view (arms; seen only by self) */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
-	USkeletalMeshComponent* FirstPersonMesh;
-
-	/** First person camera */
-	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
-	UCameraComponent* FirstPersonCameraComponent;
-
-protected:
-
-	/** Jump Input Action */
-	UPROPERTY(EditAnywhere, Category ="Input")
-	UInputAction* JumpAction;
-
-	/** Move Input Action */
-	UPROPERTY(EditAnywhere, Category ="Input")
-	UInputAction* MoveAction;
-
-	/** Look Input Action */
-	UPROPERTY(EditAnywhere, Category ="Input")
-	class UInputAction* LookAction;
-
-	/** Mouse Look Input Action */
-	UPROPERTY(EditAnywhere, Category ="Input")
-	class UInputAction* MouseLookAction;
-	
 public:
 	ALogBuildCharacter();
+	
+	USkeletalMeshComponent* GetFirstPersonMesh() const;
+	UCameraComponent* GetFirstPersonCameraComponent() const;
 
 protected:
+	// ~Begin APawn interface
+	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
+	// ~End APawn interface
+	
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> JumpAction;
 
-	/** Called from Input Actions for movement input */
-	void MoveInput(const FInputActionValue& Value);
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> MoveAction;
 
-	/** Called from Input Actions for looking input */
-	void LookInput(const FInputActionValue& Value);
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> LookAction;
 
-	/** Handles aim inputs from either controls or UI interfaces */
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> MouseLookAction;
+	
+	
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoAim(float Yaw, float Pitch);
 
-	/** Handles move inputs from either controls or UI interfaces */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoMove(float Right, float Forward);
 
-	/** Handles jump start inputs from either controls or UI interfaces */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpStart();
 
-	/** Handles jump end inputs from either controls or UI interfaces */
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpEnd();
-
-protected:
-
-	/** Set up input action bindings */
-	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
 	
 
-public:
+	void MoveInput(const FInputActionValue& Value);
+	void LookInput(const FInputActionValue& Value);
 
-	/** Returns the first person mesh **/
-	USkeletalMeshComponent* GetFirstPersonMesh() const { return FirstPersonMesh; }
+private:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<USkeletalMeshComponent> FirstPersonMesh;
 
-	/** Returns first person camera component **/
-	UCameraComponent* GetFirstPersonCameraComponent() const { return FirstPersonCameraComponent; }
-
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UCameraComponent> FirstPersonCameraComponent;
 };
 
