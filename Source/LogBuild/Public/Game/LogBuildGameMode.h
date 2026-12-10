@@ -2,13 +2,15 @@
 
 #pragma once
 
-#include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+
+#include "CoreMinimal.h"
+
 #include "LogBuildGameMode.generated.h"
 
-/**
- *  Simple GameMode for a first person game
- */
+
+
+
 UCLASS(abstract)
 class ALogBuildGameMode : public AGameModeBase
 {
@@ -17,6 +19,3 @@ class ALogBuildGameMode : public AGameModeBase
 public:
 	ALogBuildGameMode();
 };
-
-
-
