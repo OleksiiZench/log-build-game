@@ -228,3 +228,4 @@ GasStationGame.slnx
 # End of https://www.toptal.com/developers/gitignore/api/rider,unrealengine,git,c++
 Makefile
 LogBuild.code-workspace
+*.slnx
