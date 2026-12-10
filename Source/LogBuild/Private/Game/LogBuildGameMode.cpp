@@ -1,6 +1,6 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "LogBuildGameMode.h"
+#include "Game/LogBuildGameMode.h"
 
 ALogBuildGameMode::ALogBuildGameMode()
 {

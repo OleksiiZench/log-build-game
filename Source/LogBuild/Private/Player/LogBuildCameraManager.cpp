@@ -1,7 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 
-#include "LogBuildCameraManager.h"
+#include "Player/LogBuildCameraManager.h"
 
 ALogBuildCameraManager::ALogBuildCameraManager()
 {

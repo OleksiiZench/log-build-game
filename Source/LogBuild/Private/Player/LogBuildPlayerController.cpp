@@ -1,11 +1,11 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
 
-#include "LogBuildPlayerController.h"
+#include "Player/LogBuildPlayerController.h"
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
-#include "LogBuildCameraManager.h"
+#include "Player/LogBuildCameraManager.h"
 #include "Blueprint/UserWidget.h"
 #include "LogBuild.h"
 #include "Widgets/Input/SVirtualJoystick.h"
