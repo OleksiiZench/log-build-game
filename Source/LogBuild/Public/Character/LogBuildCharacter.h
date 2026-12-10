@@ -1,0 +1,75 @@
+// Copyright (c) 2026 ProjectGZ. All Rights Reserved.
+
+#pragma once
+
+#include "GameFramework/Character.h"
+
+#include "CoreMinimal.h"
+#include "Logging/LogMacros.h"
+
+#include "LogBuildCharacter.generated.h"
+
+class UInputComponent;
+class USkeletalMeshComponent;
+class UCameraComponent;
+class UInputAction;
+struct FInputActionValue;
+
+DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
+
+
+
+
+UCLASS(abstract)
+class ALogBuildCharacter : public ACharacter
+{
+	GENERATED_BODY()
+
+public:
+	ALogBuildCharacter();
+	
+	USkeletalMeshComponent* GetFirstPersonMesh() const;
+	UCameraComponent* GetFirstPersonCameraComponent() const;
+
+protected:
+	// ~Begin APawn interface
+	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
+	// ~End APawn interface
+	
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> JumpAction;
+
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> MoveAction;
+
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> LookAction;
+
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> MouseLookAction;
+	
+	
+	UFUNCTION(BlueprintCallable, Category="Input")
+	virtual void DoAim(float Yaw, float Pitch);
+
+	UFUNCTION(BlueprintCallable, Category="Input")
+	virtual void DoMove(float Right, float Forward);
+
+	UFUNCTION(BlueprintCallable, Category="Input")
+	virtual void DoJumpStart();
+
+	UFUNCTION(BlueprintCallable, Category="Input")
+	virtual void DoJumpEnd();
+	
+
+	void MoveInput(const FInputActionValue& Value);
+	void LookInput(const FInputActionValue& Value);
+
+private:
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<USkeletalMeshComponent> FirstPersonMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UCameraComponent> FirstPersonCameraComponent;
+};
+

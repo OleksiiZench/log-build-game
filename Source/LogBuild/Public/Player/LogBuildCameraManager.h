@@ -1,15 +1,16 @@
-// Copyright Epic Games, Inc. All Rights Reserved.
+// Copyright (c) 2026 ProjectGZ. All Rights Reserved.
 
 #pragma once
 
-#include "CoreMinimal.h"
 #include "Camera/PlayerCameraManager.h"
+
+#include "CoreMinimal.h"
+
 #include "LogBuildCameraManager.generated.h"
 
-/**
- *  Basic First Person camera manager.
- *  Limits min/max look pitch.
- */
+
+
+
 UCLASS()
 class ALogBuildCameraManager : public APlayerCameraManager
 {
@@ -17,6 +18,5 @@ class ALogBuildCameraManager : public APlayerCameraManager
 	
 public:
 
-	/** Constructor */
 	ALogBuildCameraManager();
 };
