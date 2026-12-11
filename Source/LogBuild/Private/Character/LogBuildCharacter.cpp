@@ -8,7 +8,9 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
+
 #include "LogBuild.h"
+#include "Interaction/InteractionComponent.h"
 
 ALogBuildCharacter::ALogBuildCharacter()
 {
@@ -28,6 +30,8 @@ ALogBuildCharacter::ALogBuildCharacter()
 	FirstPersonCameraComponent->bEnableFirstPersonScale = true;
 	FirstPersonCameraComponent->FirstPersonFieldOfView = 70.0f;
 	FirstPersonCameraComponent->FirstPersonScale = 0.6f;
+	
+	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 
 	// Configure the character comps
 	GetMesh()->SetOwnerNoSee(true);
