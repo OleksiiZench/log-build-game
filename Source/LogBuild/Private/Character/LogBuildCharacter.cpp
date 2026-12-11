@@ -11,6 +11,7 @@
 
 #include "LogBuild.h"
 #include "Interaction/InteractionComponent.h"
+#include "Building/BuildingComponent.h"
 
 ALogBuildCharacter::ALogBuildCharacter()
 {
@@ -32,6 +33,8 @@ ALogBuildCharacter::ALogBuildCharacter()
 	FirstPersonCameraComponent->FirstPersonScale = 0.6f;
 	
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
+	
+	BuildingComponent = CreateDefaultSubobject<UBuildingComponent>(TEXT("Building Component"));
 
 	// Configure the character comps
 	GetMesh()->SetOwnerNoSee(true);
@@ -68,6 +71,9 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	
 		// Interaction
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &ALogBuildCharacter::InteractInput);
+	
+		// Building
+		EnhancedInputComponent->BindAction(SelectWallAction, ETriggerEvent::Started, this, &ALogBuildCharacter::SelectWallInput);
 	}
 	else
 	{
@@ -120,4 +126,9 @@ void ALogBuildCharacter::LookInput(const FInputActionValue& Value)
 void ALogBuildCharacter::InteractInput()
 {
 	InteractionComponent->TryInteract();
+}
+
+void ALogBuildCharacter::SelectWallInput(const FInputActionValue& Value)
+{
+	BuildingComponent->SelectWall(FMath::RoundToInt(Value.Get<float>()) - 2);
 }
