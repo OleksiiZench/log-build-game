@@ -65,6 +65,9 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		// Looking/Aiming
 		EnhancedInputComponent->BindAction(LookAction, ETriggerEvent::Triggered, this, &ALogBuildCharacter::LookInput);
 		EnhancedInputComponent->BindAction(MouseLookAction, ETriggerEvent::Triggered, this, &ALogBuildCharacter::LookInput);
+	
+		// Interaction
+		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &ALogBuildCharacter::InteractInput);
 	}
 	else
 	{
@@ -112,4 +115,9 @@ void ALogBuildCharacter::LookInput(const FInputActionValue& Value)
 	FVector2D LookAxisVector = Value.Get<FVector2D>();
 
 	DoAim(LookAxisVector.X, LookAxisVector.Y);
+}
+
+void ALogBuildCharacter::InteractInput()
+{
+	InteractionComponent->TryInteract();
 }
