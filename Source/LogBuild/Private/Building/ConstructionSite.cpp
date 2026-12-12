@@ -5,17 +5,61 @@
 
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+
+#include "Building/ConstructionSite.h"
+#include "Building/WallDefinition.h"
 
 AConstructionSite::AConstructionSite()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	
-	MeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(FName("Mesh"));
-	MeshComponent->SetCollisionProfileName(FName("BlockAll"));
-	RootComponent = MeshComponent;
+	NextSlot = 0;
+	
+	GhostMeshComponent = CreateDefaultSubobject<UStaticMeshComponent>(FName("GhostMesh"));
+	RootComponent = GhostMeshComponent;
+	GhostMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+	GhostMeshComponent->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GhostMeshComponent->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
+	GhostMeshComponent->SetCastShadow(false);
 }
 
-void AConstructionSite::Init(UStaticMesh* InMesh)
+void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)
 {
-	MeshComponent->SetStaticMesh(InMesh);
+	if (!Definition || !Definition->Slots.IsValidIndex(NextSlot))
+		return;
+	
+	const FWallSlot &Slot = Definition->Slots[NextSlot];
+	++NextSlot;
+	
+	if (Slot.Mesh)
+	{
+		UStaticMeshComponent* Log = NewObject<UStaticMeshComponent>(this);
+		Log->SetStaticMesh(Slot.Mesh);
+		Log->SetCollisionProfileName(FName("BlockAll"));
+		Log->RegisterComponent();
+		Log->AttachToComponent(GhostMeshComponent, FAttachmentTransformRules::KeepRelativeTransform);
+		Log->SetRelativeTransform(Slot.Transform);
+		PlacedLogs.Add(Log);
+	}
+	
+	if (!Definition->Slots.IsValidIndex(NextSlot))
+	{
+		GhostMeshComponent->SetVisibility(false,false);
+		GhostMeshComponent->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	}
+}
+
+void AConstructionSite::Init(UWallDefinition* InDefinition, UMaterialInterface* GhostMaterial)
+{
+	Definition = InDefinition;
+	GhostMeshComponent->SetStaticMesh(Definition->PreviewMesh);
+	
+	if (GhostMaterial)
+	{
+		for (int32 i = 0; i < GhostMeshComponent->GetNumMaterials(); ++i)
+		{
+			GhostMeshComponent->SetMaterial(i, GhostMaterial);
+		}
+	}
 }

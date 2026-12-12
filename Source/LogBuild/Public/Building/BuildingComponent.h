@@ -8,6 +8,10 @@
 
 #include "BuildingComponent.generated.h"
 
+class UWallDefinition;
+
+
+
 
 UCLASS( ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
 class LOGBUILD_API UBuildingComponent : public UActorComponent
@@ -25,7 +29,10 @@ public:
 	
 protected:
 	UPROPERTY(EditAnywhere, Category="Building")
-	TArray<TObjectPtr<UStaticMesh>> WallMeshes;
+	TArray<TObjectPtr<UWallDefinition>> Walls;
+	
+	UPROPERTY(EditAnywhere, Category="Building")
+	TObjectPtr<UMaterialInterface> GhostMaterial;
 	
 	UPROPERTY(EditAnywhere, Category="Building")
 	TObjectPtr<UMaterialInterface> ValidMaterial;
@@ -45,6 +52,9 @@ protected:
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PreviewMesh;
+	
+	UPROPERTY(Transient)
+	TObjectPtr<UWallDefinition> CurrentWall;
 	
 	bool bCanPlace;
 	

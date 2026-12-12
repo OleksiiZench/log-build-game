@@ -11,6 +11,7 @@
 #include "Materials/MaterialInterface.h"
 
 #include "Building/ConstructionSite.h"
+#include "Building/WallDefinition.h"
 
 UBuildingComponent::UBuildingComponent()
 {
@@ -38,16 +39,16 @@ void UBuildingComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 
 void UBuildingComponent::SelectWall(int32 Index)
 {
-	UStaticMesh *Mesh = WallMeshes.IsValidIndex(Index) ? WallMeshes[Index].Get() : nullptr;
+	CurrentWall = Walls.IsValidIndex(Index) ? Walls[Index].Get() : nullptr;
 	
-	PreviewMesh->SetStaticMesh(Mesh);
+	PreviewMesh->SetStaticMesh(CurrentWall ? CurrentWall->PreviewMesh.Get() : nullptr);
 	PreviewMesh->SetVisibility(false);
 	bCanPlace = false;
 }
 
 void UBuildingComponent::PlaceWall()
 {
-	if (!bCanPlace || !PreviewMesh || !PreviewMesh->GetStaticMesh())
+	if (!bCanPlace || !CurrentWall)
 		return;
 	
 	FActorSpawnParameters SpawnParams;
@@ -56,7 +57,7 @@ void UBuildingComponent::PlaceWall()
 	
 	AConstructionSite *Site = GetWorld()->SpawnActor<AConstructionSite>(AConstructionSite::StaticClass(), PreviewMesh->GetComponentTransform(), SpawnParams);
 	if (Site != nullptr)
-		Site->Init(PreviewMesh->GetStaticMesh());
+		Site->Init(CurrentWall, GhostMaterial);
 }
 
 void UBuildingComponent::UpdatePreview()
