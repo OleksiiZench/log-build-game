@@ -10,6 +10,8 @@
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
 
+#include "Building/ConstructionSite.h"
+
 UBuildingComponent::UBuildingComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -41,6 +43,20 @@ void UBuildingComponent::SelectWall(int32 Index)
 	PreviewMesh->SetStaticMesh(Mesh);
 	PreviewMesh->SetVisibility(false);
 	bCanPlace = false;
+}
+
+void UBuildingComponent::PlaceWall()
+{
+	if (!bCanPlace || !PreviewMesh || !PreviewMesh->GetStaticMesh())
+		return;
+	
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.Owner = GetOwner();
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+	
+	AConstructionSite *Site = GetWorld()->SpawnActor<AConstructionSite>(AConstructionSite::StaticClass(), PreviewMesh->GetComponentTransform(), SpawnParams);
+	if (Site != nullptr)
+		Site->Init(PreviewMesh->GetStaticMesh());
 }
 
 void UBuildingComponent::UpdatePreview()

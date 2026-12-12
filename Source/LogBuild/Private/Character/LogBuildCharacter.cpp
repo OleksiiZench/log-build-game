@@ -74,6 +74,7 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	
 		// Building
 		EnhancedInputComponent->BindAction(SelectWallAction, ETriggerEvent::Started, this, &ALogBuildCharacter::SelectWallInput);
+		EnhancedInputComponent->BindAction(PlaceAction, ETriggerEvent::Started, this, &ALogBuildCharacter::PlaceInput);
 	}
 	else
 	{
@@ -131,4 +132,9 @@ void ALogBuildCharacter::InteractInput()
 void ALogBuildCharacter::SelectWallInput(const FInputActionValue& Value)
 {
 	BuildingComponent->SelectWall(FMath::RoundToInt(Value.Get<float>()) - 2);
+}
+
+void ALogBuildCharacter::PlaceInput()
+{
+	BuildingComponent->PlaceWall();
 }

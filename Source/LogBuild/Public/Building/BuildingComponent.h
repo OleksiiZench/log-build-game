@@ -21,6 +21,7 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	void SelectWall(int32 Index);
+	void PlaceWall();
 	
 protected:
 	UPROPERTY(EditAnywhere, Category="Building")

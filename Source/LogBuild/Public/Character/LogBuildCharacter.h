@@ -56,6 +56,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category ="Input")
 	TObjectPtr<UInputAction> SelectWallAction;
 	
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> PlaceAction;
+	
 	
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoAim(float Yaw, float Pitch);
@@ -74,6 +77,7 @@ protected:
 	void LookInput(const FInputActionValue& Value);
 	void InteractInput();
 	void SelectWallInput(const FInputActionValue& Value);
+	void PlaceInput();
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
