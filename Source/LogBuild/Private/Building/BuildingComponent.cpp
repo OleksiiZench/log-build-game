@@ -14,6 +14,7 @@
 
 #include "Building/ConstructionSite.h"
 #include "Building/WallDefinition.h"
+#include "LogBuild.h"
 
 UBuildingComponent::UBuildingComponent()
 {
@@ -138,7 +139,13 @@ bool UBuildingComponent::IsPlacementValid(const FTransform& Transform, const FVe
 	if (bSnapped)
 		QueryParams.AddIgnoredActor(CurrentSnap.Site.Get());
 	
-	return !GetWorld()->OverlapBlockingTestByChannel(Center, Transform.GetRotation(), ECC_Pawn, FCollisionShape::MakeBox(Extent), QueryParams);
+	const FCollisionShape Shape = FCollisionShape::MakeBox(Extent);
+	const FQuat Rotation = Transform.GetRotation();
+	
+	if (GetWorld()->OverlapBlockingTestByChannel(Center, Rotation, ECC_Pawn, Shape, QueryParams))
+		return false;
+	
+	return !GetWorld()->OverlapBlockingTestByChannel(Center, Rotation, ECC_Building, Shape, QueryParams);
 }
 
 void UBuildingComponent::InitPreviewMesh()
