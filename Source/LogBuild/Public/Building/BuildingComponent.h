@@ -70,9 +70,17 @@ private:
 		FTransform Transform;
 	};
 	
+	struct FConnection
+	{
+		TWeakObjectPtr<AConstructionSite> Site;
+		int32 SiteConnector = INDEX_NONE;
+		int32 PreviewConnector = INDEX_NONE;
+	};
+	
 	bool bCanPlace;
 	FSnapResult CurrentSnap;
 	bool bSnapped;
+	TArray<FConnection> CurrentConnections;
 	
 	void UpdatePreview();
 	bool IsPlacementValid(const FTransform &Transform, const FVector &GroundNormal) const;
@@ -80,4 +88,5 @@ private:
 	bool FindSnap(const FVector &AimPoint, const FTransform &FreeTransform, FSnapResult &Out) const;
 	bool FindNearestFreeConnector(const FVector& AimPoint, AConstructionSite*& OutSite, int32& OutConnector) const;
 	bool ChooseBestAlignment(const AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const;
+	void FindConnections(const FTransform &Transform, TArray<FConnection>& Out) const;
 };
