@@ -9,6 +9,7 @@
 #include "BuildingComponent.generated.h"
 
 class UWallDefinition;
+class AConstructionSite;
 
 
 
@@ -49,6 +50,11 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Building")
 	float MeshYawOffset;
 	
+	UPROPERTY(EditAnywhere, Category="Building|Snap")
+	float SnapRadius;
+	
+	UPROPERTY(EditAnywhere, Category="Building|Snap")
+	bool bDrawSnapDebug;
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PreviewMesh;
@@ -56,10 +62,22 @@ private:
 	UPROPERTY(Transient)
 	TObjectPtr<UWallDefinition> CurrentWall;
 	
+	struct FSnapResult
+	{
+		TWeakObjectPtr<AConstructionSite> Site;
+		int32 SiteConnector = INDEX_NONE;
+		int32 PrevConnector = INDEX_NONE;
+		FTransform Transform;
+	};
+	
 	bool bCanPlace;
+	FSnapResult CurrentSnap;
+	bool bSnapped;
 	
 	void UpdatePreview();
 	bool IsPlacementValid(const FTransform &Transform, const FVector &GroundNormal) const;
-	
 	void InitPreviewMesh();
+	bool FindSnap(const FVector &AimPoint, const FTransform &FreeTransform, FSnapResult &Out) const;
+	bool FindNearestFreeConnector(const FVector& AimPoint, AConstructionSite*& OutSite, int32& OutConnector) const;
+	bool ChooseBestAlignment(const AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const;
 };

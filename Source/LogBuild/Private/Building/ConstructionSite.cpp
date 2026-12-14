@@ -7,7 +7,6 @@
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 
-#include "Building/ConstructionSite.h"
 #include "Building/WallDefinition.h"
 
 AConstructionSite::AConstructionSite()
@@ -53,6 +52,7 @@ void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)
 void AConstructionSite::Init(UWallDefinition* InDefinition, UMaterialInterface* GhostMaterial)
 {
 	Definition = InDefinition;
+	ConnectorsOccupied.Init(false, Definition->Connectors.Num());
 	GhostMeshComponent->SetStaticMesh(Definition->PreviewMesh);
 	
 	if (GhostMaterial)
@@ -62,4 +62,25 @@ void AConstructionSite::Init(UWallDefinition* InDefinition, UMaterialInterface* 
 			GhostMeshComponent->SetMaterial(i, GhostMaterial);
 		}
 	}
+}
+
+int32 AConstructionSite::GetConnectorCount() const
+{
+	return Definition ? Definition->Connectors.Num() : 0;
+}
+
+bool AConstructionSite::IsConnectorFree(int32 Index) const
+{
+	return ConnectorsOccupied.IsValidIndex(Index) && !ConnectorsOccupied[Index];
+}
+
+void AConstructionSite::SetConnectorOccupied(int32 Index)
+{
+	if (ConnectorsOccupied.IsValidIndex(Index))
+		ConnectorsOccupied[Index] = true;
+}
+
+FTransform AConstructionSite::GetConnectorWorldTransform(int32 Index) const
+{
+	return Definition->Connectors[Index] * GetActorTransform();
 }

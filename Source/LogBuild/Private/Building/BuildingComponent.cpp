@@ -9,6 +9,8 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
+#include "EngineUtils.h"
+#include "DrawDebugHelpers.h"
 
 #include "Building/ConstructionSite.h"
 #include "Building/WallDefinition.h"
@@ -20,6 +22,9 @@ UBuildingComponent::UBuildingComponent()
 	PlacementDistance = 400.0f;
 	MaxSlopeAngle = 25.0f;
 	bCanPlace = false;
+	SnapRadius = 150.0f;
+	bDrawSnapDebug = true;
+	bSnapped = false;
 }
 
 void UBuildingComponent::BeginPlay()
@@ -44,6 +49,7 @@ void UBuildingComponent::SelectWall(int32 Index)
 	PreviewMesh->SetStaticMesh(CurrentWall ? CurrentWall->PreviewMesh.Get() : nullptr);
 	PreviewMesh->SetVisibility(false);
 	bCanPlace = false;
+	bSnapped = false;
 }
 
 void UBuildingComponent::PlaceWall()
@@ -58,6 +64,14 @@ void UBuildingComponent::PlaceWall()
 	AConstructionSite *Site = GetWorld()->SpawnActor<AConstructionSite>(AConstructionSite::StaticClass(), PreviewMesh->GetComponentTransform(), SpawnParams);
 	if (Site != nullptr)
 		Site->Init(CurrentWall, GhostMaterial);
+	
+	if (bSnapped)
+	{
+		Site->SetConnectorOccupied(CurrentSnap.PrevConnector);
+		
+		if (AConstructionSite *Other = CurrentSnap.Site.Get())
+			Other->SetConnectorOccupied(CurrentSnap.SiteConnector);
+	}
 }
 
 void UBuildingComponent::UpdatePreview()
@@ -84,6 +98,7 @@ void UBuildingComponent::UpdatePreview()
 	if (!bHit)
 	{
 		bCanPlace = false;
+		bSnapped = false;
 		return;
 	}
 	
@@ -92,9 +107,14 @@ void UBuildingComponent::UpdatePreview()
 	FVector Location = HitResult.ImpactPoint;
 	Location.Z -= PreviewMesh->GetStaticMesh()->GetBoundingBox().Min.Z;
 	
-	const FTransform Transform(Rotation, Location);
-	PreviewMesh->SetWorldTransform(Transform);
+	const FTransform FreeTransform(Rotation, Location);
+	FTransform Transform = FreeTransform;
 	
+	bSnapped = FindSnap(HitResult.ImpactPoint, FreeTransform, CurrentSnap);
+	if (bSnapped)
+		Transform = CurrentSnap.Transform;
+	
+	PreviewMesh->SetWorldTransform(Transform);
 	bCanPlace = IsPlacementValid(Transform, HitResult.ImpactNormal);
 	
 	UMaterialInterface* Material = bCanPlace ? ValidMaterial : InvalidMaterial;
@@ -104,7 +124,7 @@ void UBuildingComponent::UpdatePreview()
 
 bool UBuildingComponent::IsPlacementValid(const FTransform& Transform, const FVector& GroundNormal) const
 {
-	if (GroundNormal.Z < FMath::Cos(FMath::DegreesToRadians(MaxSlopeAngle)))
+	if (!bSnapped && GroundNormal.Z < FMath::Cos(FMath::DegreesToRadians(MaxSlopeAngle)))
 		return false;
 	
 	const FBox Box = PreviewMesh->GetStaticMesh()->GetBoundingBox();
@@ -114,7 +134,11 @@ bool UBuildingComponent::IsPlacementValid(const FTransform& Transform, const FVe
 	Center.Z += GroundGap;
 	const FVector Extent = Box.GetExtent() - FVector(2.0f, 2.0f, GroundGap);
 	
-	return !GetWorld()->OverlapBlockingTestByChannel(Center, Transform.GetRotation(), ECC_Pawn, FCollisionShape::MakeBox(Extent));
+	FCollisionQueryParams QueryParams;
+	if (bSnapped)
+		QueryParams.AddIgnoredActor(CurrentSnap.Site.Get());
+	
+	return !GetWorld()->OverlapBlockingTestByChannel(Center, Transform.GetRotation(), ECC_Pawn, FCollisionShape::MakeBox(Extent), QueryParams);
 }
 
 void UBuildingComponent::InitPreviewMesh()
@@ -124,4 +148,90 @@ void UBuildingComponent::InitPreviewMesh()
 	PreviewMesh->SetCastShadow(false);
 	PreviewMesh->SetVisibility(false);
 	PreviewMesh->RegisterComponent();
+}
+
+bool UBuildingComponent::FindSnap(const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const
+{
+	if (!CurrentWall || CurrentWall->Connectors.IsEmpty() || !PreviewMesh->GetStaticMesh())
+		return false;
+	
+	AConstructionSite *Site = nullptr;
+	int32 SiteConnector = INDEX_NONE;
+	if (!FindNearestFreeConnector(AimPoint, Site, SiteConnector))
+		return false;
+	
+	return ChooseBestAlignment(Site, SiteConnector, AimPoint, FreeTransform, Out);
+}
+
+bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, AConstructionSite*& OutSite, int32& OutConnector) const
+{
+	OutSite = nullptr;
+	OutConnector = INDEX_NONE;
+	float BestDistSq = FMath::Square(SnapRadius);
+	
+	for (TActorIterator<AConstructionSite> It(GetWorld()); It; ++It)
+	{
+		for (int32 i = 0; i < It->GetConnectorCount(); ++i)
+		{
+			if (!It->IsConnectorFree(i))
+				continue;
+			
+			const FVector ConnectorPos = It->GetConnectorWorldTransform(i).GetLocation();
+			if (bDrawSnapDebug)
+				DrawDebugSphere(GetWorld(), ConnectorPos, 12.0f, 8, FColor::Cyan);
+			
+			const float DistSq = FVector::DistSquaredXY(AimPoint, ConnectorPos);
+			if (DistSq < BestDistSq)
+			{
+				BestDistSq = DistSq;
+				OutSite = *It;
+				OutConnector = i;
+			}
+		}
+	}
+	
+	return OutSite != nullptr;
+}
+
+bool UBuildingComponent::ChooseBestAlignment(const AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const
+{
+	const FTransform SiteTransform = Site->GetConnectorWorldTransform(SiteConnector);
+	const FBox Box = PreviewMesh->GetStaticMesh()->GetBoundingBox();
+	const float FreeYaw = FreeTransform.Rotator().Yaw;
+	
+	float BestYawDelta = TNumericLimits<float>::Max();
+	float BestCenterDistSq = TNumericLimits<float>::Max();
+	bool bFound = false;
+	
+	for (int32 p = 0; p < CurrentWall->Connectors.Num(); ++p)
+	{
+		for (const float Extra : {0.0f, 90.0f, -90.0f})
+		{
+			const FTransform Target(
+				FRotator(0.0f, SiteTransform.Rotator().Yaw + 180.0f + Extra, 0.0f),
+				SiteTransform.GetLocation());
+			
+			const FTransform T = CurrentWall->Connectors[p].Inverse() * Target;
+			
+			const float YawDelta = FMath::Abs(FMath::FindDeltaAngleDegrees(FreeYaw, T.Rotator().Yaw));
+			const float CenterDistSq = FVector::DistSquaredXY(T.TransformPosition(Box.GetCenter()), AimPoint);
+			
+			const bool bBetterYaw = YawDelta < BestYawDelta - 1.0f;
+			const bool bSameYaw = FMath::Abs(YawDelta - BestYawDelta) <= 1.0f;
+			
+			if (bBetterYaw || (bSameYaw && CenterDistSq < BestCenterDistSq))
+			{
+				BestYawDelta = YawDelta;
+				BestCenterDistSq = CenterDistSq;
+				bFound = true;
+				
+				Out.Site = const_cast<AConstructionSite*>(Site);
+				Out.SiteConnector = SiteConnector;
+				Out.PrevConnector = p;
+				Out.Transform = T;
+			}
+		}
+	}
+	
+	return bFound;
 }

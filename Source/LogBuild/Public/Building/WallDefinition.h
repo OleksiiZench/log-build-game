@@ -39,4 +39,7 @@ public:
 	
 	UPROPERTY(EditAnywhere)
 	TArray<FWallSlot> Slots;
+	
+	UPROPERTY(EditAnywhere)
+	TArray<FTransform> Connectors;
 };
