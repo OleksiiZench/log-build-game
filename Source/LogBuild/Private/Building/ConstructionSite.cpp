@@ -8,6 +8,7 @@
 #include "Materials/MaterialInterface.h"
 
 #include "Building/WallDefinition.h"
+#include "LogBuild.h"
 
 AConstructionSite::AConstructionSite()
 {
@@ -19,6 +20,7 @@ AConstructionSite::AConstructionSite()
 	RootComponent = GhostMeshComponent;
 	GhostMeshComponent->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
 	GhostMeshComponent->SetCollisionResponseToAllChannels(ECR_Ignore);
+	GhostMeshComponent->SetCollisionResponseToChannel(ECC_Building, ECR_Block);
 	GhostMeshComponent->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	GhostMeshComponent->SetCastShadow(false);
 }
@@ -36,6 +38,7 @@ void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)
 		UStaticMeshComponent* Log = NewObject<UStaticMeshComponent>(this);
 		Log->SetStaticMesh(Slot.Mesh);
 		Log->SetCollisionProfileName(FName("BlockAll"));
+		Log->SetCollisionResponseToChannel(ECC_Building, ECR_Block);
 		Log->RegisterComponent();
 		Log->AttachToComponent(GhostMeshComponent, FAttachmentTransformRules::KeepRelativeTransform);
 		Log->SetRelativeTransform(Slot.Transform);

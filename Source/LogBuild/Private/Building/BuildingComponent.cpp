@@ -14,6 +14,7 @@
 
 #include "Building/ConstructionSite.h"
 #include "Building/WallDefinition.h"
+#include "LogBuild.h"
 
 UBuildingComponent::UBuildingComponent()
 {
@@ -65,12 +66,12 @@ void UBuildingComponent::PlaceWall()
 	if (Site != nullptr)
 		Site->Init(CurrentWall, GhostMaterial);
 	
-	if (bSnapped)
+	for (const FConnection &Connection : CurrentConnections)
 	{
-		Site->SetConnectorOccupied(CurrentSnap.PrevConnector);
+		Site->SetConnectorOccupied(Connection.PreviewConnector);
 		
-		if (AConstructionSite *Other = CurrentSnap.Site.Get())
-			Other->SetConnectorOccupied(CurrentSnap.SiteConnector);
+		if (AConstructionSite *Other = Connection.Site.Get())
+			Other->SetConnectorOccupied(Connection.SiteConnector);
 	}
 }
 
@@ -115,6 +116,7 @@ void UBuildingComponent::UpdatePreview()
 		Transform = CurrentSnap.Transform;
 	
 	PreviewMesh->SetWorldTransform(Transform);
+	FindConnections(Transform, CurrentConnections);
 	bCanPlace = IsPlacementValid(Transform, HitResult.ImpactNormal);
 	
 	UMaterialInterface* Material = bCanPlace ? ValidMaterial : InvalidMaterial;
@@ -135,10 +137,18 @@ bool UBuildingComponent::IsPlacementValid(const FTransform& Transform, const FVe
 	const FVector Extent = Box.GetExtent() - FVector(2.0f, 2.0f, GroundGap);
 	
 	FCollisionQueryParams QueryParams;
-	if (bSnapped)
-		QueryParams.AddIgnoredActor(CurrentSnap.Site.Get());
+	for (const FConnection &Connection : CurrentConnections)
+	{
+		QueryParams.AddIgnoredActor(Connection.Site.Get());
+	}
 	
-	return !GetWorld()->OverlapBlockingTestByChannel(Center, Transform.GetRotation(), ECC_Pawn, FCollisionShape::MakeBox(Extent), QueryParams);
+	const FCollisionShape Shape = FCollisionShape::MakeBox(Extent);
+	const FQuat Rotation = Transform.GetRotation();
+	
+	if (GetWorld()->OverlapBlockingTestByChannel(Center, Rotation, ECC_Pawn, Shape, QueryParams))
+		return false;
+	
+	return !GetWorld()->OverlapBlockingTestByChannel(Center, Rotation, ECC_Building, Shape, QueryParams);
 }
 
 void UBuildingComponent::InitPreviewMesh()
@@ -234,4 +244,37 @@ bool UBuildingComponent::ChooseBestAlignment(const AConstructionSite* Site, int3
 	}
 	
 	return bFound;
+}
+
+void UBuildingComponent::FindConnections(const FTransform& Transform, TArray<FConnection>& Out) const
+{
+	Out.Reset();
+	if (!CurrentWall)
+		return;
+	
+	constexpr float Tolerance = 15.0f;
+	
+	for (TActorIterator<AConstructionSite> It(GetWorld()); It; ++It)
+	{
+		for (int32 i = 0; i < It->GetConnectorCount(); ++i)
+		{
+			if (!It->IsConnectorFree(i))
+				continue;
+			
+			const FVector SitePos = It->GetConnectorWorldTransform(i).GetLocation();
+			
+			for (int32 p = 0; p < CurrentWall->Connectors.Num(); ++p)
+			{
+				const FVector PreviewPos = (CurrentWall->Connectors[p] * Transform).GetLocation();
+				if (FVector::DistSquared(SitePos, PreviewPos) <= FMath::Square(Tolerance))
+				{
+					FConnection Connection;
+					Connection.Site = *It;
+					Connection.SiteConnector = i;
+					Connection.PreviewConnector = p;
+					Out.Add(Connection);
+				}
+			}
+		}
+	}
 }
