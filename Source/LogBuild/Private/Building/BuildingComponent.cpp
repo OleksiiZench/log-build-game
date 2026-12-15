@@ -63,8 +63,10 @@ void UBuildingComponent::PlaceWall()
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	
 	AConstructionSite *Site = GetWorld()->SpawnActor<AConstructionSite>(AConstructionSite::StaticClass(), PreviewMesh->GetComponentTransform(), SpawnParams);
-	if (Site != nullptr)
-		Site->Init(CurrentWall, GhostMaterial);
+	if (!Site)
+		return;
+	
+	Site->Init(CurrentWall, GhostMaterial);
 	
 	for (const FConnection &Connection : CurrentConnections)
 	{
