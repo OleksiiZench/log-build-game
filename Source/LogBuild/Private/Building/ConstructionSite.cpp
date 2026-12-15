@@ -6,9 +6,11 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
+#include "GameFramework/Pawn.h"
 
 #include "Building/WallDefinition.h"
 #include "LogBuild.h"
+#include "Carry/CarryComponent.h"
 
 AConstructionSite::AConstructionSite()
 {
@@ -28,6 +30,10 @@ AConstructionSite::AConstructionSite()
 void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)
 {
 	if (!Definition || !Definition->Slots.IsValidIndex(NextSlot))
+		return;
+	
+	UCarryComponent* Carry = InstigatorPawn ? InstigatorPawn->FindComponentByClass<UCarryComponent>() : nullptr;
+	if (!Carry || !Carry->RemoveLog())
 		return;
 	
 	const FWallSlot &Slot = Definition->Slots[NextSlot];

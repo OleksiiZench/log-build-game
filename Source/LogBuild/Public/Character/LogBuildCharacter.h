@@ -15,6 +15,7 @@ class UCameraComponent;
 class UInputAction;
 class UInteractionComponent;
 class UBuildingComponent;
+class UCarryComponent;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -91,4 +92,7 @@ private:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UBuildingComponent> BuildingComponent;
+	
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
+	TObjectPtr<UCarryComponent> CarryComponent;
 };

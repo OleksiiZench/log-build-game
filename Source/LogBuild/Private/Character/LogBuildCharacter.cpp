@@ -12,6 +12,7 @@
 #include "LogBuild.h"
 #include "Interaction/InteractionComponent.h"
 #include "Building/BuildingComponent.h"
+#include "Carry/CarryComponent.h"
 
 ALogBuildCharacter::ALogBuildCharacter()
 {
@@ -35,6 +36,8 @@ ALogBuildCharacter::ALogBuildCharacter()
 	InteractionComponent = CreateDefaultSubobject<UInteractionComponent>(TEXT("Interaction Component"));
 	
 	BuildingComponent = CreateDefaultSubobject<UBuildingComponent>(TEXT("Building Component"));
+	
+	CarryComponent = CreateDefaultSubobject<UCarryComponent>(TEXT("Carry Component"));
 
 	// Configure the character comps
 	GetMesh()->SetOwnerNoSee(true);
