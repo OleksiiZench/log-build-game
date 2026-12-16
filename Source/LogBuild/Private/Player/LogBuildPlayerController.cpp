@@ -6,6 +6,7 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
+#include "Blueprint/UserWidget.h"
 
 #include "Player/LogBuildCameraManager.h"
 
@@ -26,6 +27,13 @@ void ALogBuildPlayerController::SetupInputComponent()
 			{
 				Subsystem->AddMappingContext(CurrentContext, 0);
 			}
+		}
+		
+		if (CrosshairWidgetClass)
+		{
+			CrosshairWidget = CreateWidget<UUserWidget>(this, CrosshairWidgetClass);
+			if (CrosshairWidget)
+				CrosshairWidget->AddToPlayerScreen(0);
 		}
 	}
 }

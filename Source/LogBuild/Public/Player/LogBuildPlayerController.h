@@ -9,6 +9,7 @@
 #include "LogBuildPlayerController.generated.h"
 
 class UInputMappingContext;
+class UUserWidget;
 
 
 
@@ -26,4 +27,11 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category="Input|Input Mappings")
 	TArray<UInputMappingContext*> DefaultMappingContexts;
+	
+	UPROPERTY(EditAnywhere, Category="UI")
+	TSubclassOf<UUserWidget> CrosshairWidgetClass;
+	
+private:
+	UPROPERTY()
+	TObjectPtr<UUserWidget> CrosshairWidget;
 };
