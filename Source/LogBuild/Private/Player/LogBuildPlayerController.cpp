@@ -6,30 +6,12 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "InputMappingContext.h"
-#include "Blueprint/UserWidget.h"
-#include "Widgets/Input/SVirtualJoystick.h"
-#include "LogBuild.h"
 
 #include "Player/LogBuildCameraManager.h"
 
 ALogBuildPlayerController::ALogBuildPlayerController()
 {
 	PlayerCameraManagerClass = ALogBuildCameraManager::StaticClass();
-}
-
-void ALogBuildPlayerController::BeginPlay()
-{
-	Super::BeginPlay();
-
-	if (IsLocalPlayerController() && ShouldUseTouchControls())
-	{
-		MobileControlsWidget = CreateWidget<UUserWidget>(this, MobileControlsWidgetClass);
-
-		if (MobileControlsWidget)
-			MobileControlsWidget->AddToPlayerScreen(0);
-		else
-			UE_LOG(LogLogBuild, Error, TEXT("Could not spawn mobile controls widget."));
-	}
 }
 
 void ALogBuildPlayerController::SetupInputComponent()
@@ -44,20 +26,6 @@ void ALogBuildPlayerController::SetupInputComponent()
 			{
 				Subsystem->AddMappingContext(CurrentContext, 0);
 			}
-
-			if (!ShouldUseTouchControls())
-			{
-				for (UInputMappingContext* CurrentContext : MobileExcludedMappingContexts)
-				{
-					Subsystem->AddMappingContext(CurrentContext, 0);
-				}
-			}
 		}
 	}
-	
-}
-
-bool ALogBuildPlayerController::ShouldUseTouchControls() const
-{
-	return SVirtualJoystick::ShouldDisplayTouchInterface() || bForceTouchControls;
 }
