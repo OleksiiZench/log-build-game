@@ -9,6 +9,8 @@
 #include "Blueprint/UserWidget.h"
 
 #include "Player/LogBuildCameraManager.h"
+#include "UI/HandsWidget.h"
+#include "Carry/CarryComponent.h"
 
 ALogBuildPlayerController::ALogBuildPlayerController()
 {
@@ -36,4 +38,22 @@ void ALogBuildPlayerController::SetupInputComponent()
 				CrosshairWidget->AddToPlayerScreen(0);
 		}
 	}
+}
+
+void ALogBuildPlayerController::OnPossess(APawn* InPawn)
+{
+	Super::OnPossess(InPawn);
+	
+	if (!IsLocalController() || !HandsWidgetClass)
+		return;
+	
+	if (!HandsWidget)
+	{
+		HandsWidget = CreateWidget<UHandsWidget>(this, HandsWidgetClass);
+		if (HandsWidget)
+			HandsWidget->AddToPlayerScreen();
+	}
+	
+	if (HandsWidget)
+		HandsWidget->BindToCarry(InPawn ? InPawn->FindComponentByClass<UCarryComponent>() : nullptr);
 }

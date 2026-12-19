@@ -10,6 +10,7 @@
 
 class UInputMappingContext;
 class UUserWidget;
+class UHandsWidget;
 
 
 
@@ -24,6 +25,7 @@ public:
 
 protected:
 	virtual void SetupInputComponent() override;
+	virtual void OnPossess(APawn *InPawn) override;
 	
 	UPROPERTY(EditAnywhere, Category="Input|Input Mappings")
 	TArray<UInputMappingContext*> DefaultMappingContexts;
@@ -31,7 +33,13 @@ protected:
 	UPROPERTY(EditAnywhere, Category="UI")
 	TSubclassOf<UUserWidget> CrosshairWidgetClass;
 	
+	UPROPERTY(EditAnywhere, Category="UI")
+	TSubclassOf<UHandsWidget> HandsWidgetClass;
+	
 private:
 	UPROPERTY()
 	TObjectPtr<UUserWidget> CrosshairWidget;
+	
+	UPROPERTY()
+	TObjectPtr<UHandsWidget> HandsWidget;
 };
