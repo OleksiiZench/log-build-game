@@ -8,6 +8,25 @@
 
 #include "CarryComponent.generated.h"
 
+DECLARE_MULTICAST_DELEGATE(FOnHandsChanged);
+
+
+
+
+UENUM(BlueprintType)
+enum class EHand : uint8
+{
+	Left,
+	Right
+};
+
+UENUM(BlueprintType)
+enum class EHandItem : uint8
+{
+	None,
+	Log
+};
+
 
 
 
@@ -23,10 +42,10 @@ public:
 	bool RemoveLog();
 	bool HasLog() const;
 	bool IsFull() const;
-	int32 GetLogCount() const;
+	EHandItem GetHandItem(EHand Hand) const;
 	
-	static constexpr int32 MaxLogs = 2;
+	FOnHandsChanged OnHandsChanged;
 	
 private:
-	int32 LogCount;
+	TArray<EHandItem> Hands;
 };

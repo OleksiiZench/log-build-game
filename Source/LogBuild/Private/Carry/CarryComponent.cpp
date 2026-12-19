@@ -9,50 +9,56 @@ UCarryComponent::UCarryComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
 	
-	LogCount = 0;
+	Hands.Init(EHandItem::None, 2);
 }
 
 bool UCarryComponent::AddLog()
 {
-	if (IsFull())
+	for (EHandItem &Item : Hands)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("Hands are full"));
-		
-		return false;
+		if (Item == EHandItem::None)
+		{
+			Item = EHandItem::Log;
+			OnHandsChanged.Broadcast();
+			
+			return true;
+		}
 	}
 	
-	++LogCount;
-	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, FString::Printf(TEXT("Carrying %d/%d logs"), LogCount, MaxLogs));
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("Hands are full"));
 	
-	return true;
+	return false;
 }
 
 bool UCarryComponent::RemoveLog()
 {
-	if (!HasLog())
+	for (int32 i = Hands.Num() - 1; i >= 0; --i)
 	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("No log in hands"));
-		
-		return false;
+		if (Hands[i] == EHandItem::Log)
+		{
+			Hands[i] = EHandItem::None;
+			OnHandsChanged.Broadcast();
+			
+			return true;
+		}
 	}
 	
-	--LogCount;
-	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Yellow, FString::Printf(TEXT("Carrying %d/%d logs"), LogCount, MaxLogs));
+	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("No log in hands"));
 	
-	return true;
+	return false;
 }
 
 bool UCarryComponent::HasLog() const
 {
-	return LogCount > 0;
+	return Hands.Contains(EHandItem::Log);
 }
 
 bool UCarryComponent::IsFull() const
 {
-	return LogCount >= MaxLogs;
+	return !Hands.Contains(EHandItem::None);
 }
 
-int32 UCarryComponent::GetLogCount() const
+EHandItem UCarryComponent::GetHandItem(EHand Hand) const
 {
-	return LogCount;
+	return Hands[static_cast<int32>(Hand)];
 }
