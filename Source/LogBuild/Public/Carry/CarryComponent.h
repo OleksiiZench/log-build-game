@@ -8,6 +8,8 @@
 
 #include "CarryComponent.generated.h"
 
+class ADroppedLog;
+
 DECLARE_MULTICAST_DELEGATE(FOnHandsChanged);
 
 
@@ -43,8 +45,19 @@ public:
 	bool HasLog() const;
 	bool IsFull() const;
 	EHandItem GetHandItem(EHand Hand) const;
+	bool DropLog();
 	
 	FOnHandsChanged OnHandsChanged;
+	
+protected:
+	UPROPERTY(EditAnywhere, Category="Carry|Drop")
+	TSubclassOf<ADroppedLog> DroppedLogClass;
+
+	UPROPERTY(EditAnywhere, Category="Carry|Drop")
+	float DropDistance;
+
+	UPROPERTY(EditAnywhere, Category="Carry|Drop")
+	float ThrowSpeed;
 	
 private:
 	TArray<EHandItem> Hands;

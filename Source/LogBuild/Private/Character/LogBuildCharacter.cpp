@@ -74,7 +74,8 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 	
 		// Interaction
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &ALogBuildCharacter::InteractInput);
-	
+		EnhancedInputComponent->BindAction(DropAction, ETriggerEvent::Started, this, &ALogBuildCharacter::DropInput);
+		
 		// Building
 		EnhancedInputComponent->BindAction(SelectWallAction, ETriggerEvent::Started, this, &ALogBuildCharacter::SelectWallInput);
 		EnhancedInputComponent->BindAction(PlaceAction, ETriggerEvent::Started, this, &ALogBuildCharacter::PlaceInput);
@@ -140,4 +141,9 @@ void ALogBuildCharacter::SelectWallInput(const FInputActionValue& Value)
 void ALogBuildCharacter::PlaceInput()
 {
 	BuildingComponent->PlaceWall();
+}
+
+void ALogBuildCharacter::DropInput()
+{
+	CarryComponent->DropLog();
 }

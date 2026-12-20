@@ -4,10 +4,18 @@
 #include "Carry/CarryComponent.h"
 
 #include "Engine/Engine.h"
+#include "Engine/World.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
+
+#include "Carry/DroppedLog.h"
 
 UCarryComponent::UCarryComponent()
 {
 	PrimaryComponentTick.bCanEverTick = false;
+	
+	DropDistance = 100.0f;
+	ThrowSpeed = 350.0f;
 	
 	Hands.Init(EHandItem::None, 2);
 }
@@ -61,4 +69,38 @@ bool UCarryComponent::IsFull() const
 EHandItem UCarryComponent::GetHandItem(EHand Hand) const
 {
 	return Hands[static_cast<int32>(Hand)];
+}
+
+bool UCarryComponent::DropLog()
+{
+	const APawn *Pawn = Cast<APawn>(GetOwner());
+	const APlayerController *PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	if (!PC || !DroppedLogClass || !HasLog())
+		return false;
+	
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
+	const FVector Forward = ViewRotation.Vector();
+	
+	FVector SpawnLocation = ViewLocation + Forward * DropDistance;
+	
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(Pawn);
+	
+	FHitResult HitResult;
+	if (GetWorld()->LineTraceSingleByChannel(HitResult, ViewLocation, SpawnLocation, ECC_Visibility, QueryParams))
+		SpawnLocation = HitResult.ImpactPoint - Forward * 30.0f;
+	
+	FActorSpawnParameters SpawnParams;
+	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AdjustIfPossibleButAlwaysSpawn;
+	
+	ADroppedLog *Log = GetWorld()->SpawnActor<ADroppedLog>(DroppedLogClass, SpawnLocation, FRotator(0.0f, ViewRotation.Yaw, 0.0f), SpawnParams);
+	if (!Log)
+		return false;
+	
+	RemoveLog();
+	Log->Throw(Forward * ThrowSpeed);
+	
+	return true;
 }
