@@ -11,6 +11,7 @@
 #include "Building/WallDefinition.h"
 #include "LogBuild.h"
 #include "Carry/CarryComponent.h"
+#include "Building/ConstructionSubsystem.h"
 
 AConstructionSite::AConstructionSite()
 {
@@ -25,6 +26,25 @@ AConstructionSite::AConstructionSite()
 	GhostMeshComponent->SetCollisionResponseToChannel(ECC_Building, ECR_Block);
 	GhostMeshComponent->SetCollisionResponseToChannel(ECC_Visibility, ECR_Block);
 	GhostMeshComponent->SetCastShadow(false);
+}
+
+void AConstructionSite::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	if (UConstructionSubsystem *Subsystem = GetWorld()->GetSubsystem<UConstructionSubsystem>())
+		Subsystem->RegisterSite(this);
+}
+
+void AConstructionSite::EndPlay(const EEndPlayReason::Type EndPlayReason)
+{
+	if (UWorld *World = GetWorld())
+	{
+		if (UConstructionSubsystem *Subsystem = World->GetSubsystem<UConstructionSubsystem>())
+			Subsystem->UnregisterSite(this);
+	}
+	
+	Super::EndPlay(EndPlayReason);
 }
 
 void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)

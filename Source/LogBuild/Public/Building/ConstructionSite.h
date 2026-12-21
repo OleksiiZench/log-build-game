@@ -23,6 +23,9 @@ class LOGBUILD_API AConstructionSite : public AActor, public IInteractable
 	
 public:	
 	AConstructionSite();
+	
+	virtual void BeginPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
 	//~ Begin IInteractable Interface
 	virtual void Interact_Implementation(APawn* InstigatorPawn) override;

@@ -9,12 +9,12 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
-#include "EngineUtils.h"
 #include "DrawDebugHelpers.h"
 
 #include "Building/ConstructionSite.h"
 #include "Building/WallDefinition.h"
 #include "LogBuild.h"
+#include "Building/ConstructionSubsystem.h"
 
 UBuildingComponent::UBuildingComponent()
 {
@@ -179,16 +179,25 @@ bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, ACons
 {
 	OutSite = nullptr;
 	OutConnector = INDEX_NONE;
+	
+	const UConstructionSubsystem *Subsystem = GetWorld()->GetSubsystem<UConstructionSubsystem>();
+	if (!Subsystem)
+		return false;
+	
 	float BestDistSq = FMath::Square(SnapRadius);
 	
-	for (TActorIterator<AConstructionSite> It(GetWorld()); It; ++It)
+	for (const TWeakObjectPtr<AConstructionSite> &SitePtr : Subsystem->GetSites())
 	{
-		for (int32 i = 0; i < It->GetConnectorCount(); ++i)
+		AConstructionSite *Site = SitePtr.Get();
+		if (!Site)
+			continue;
+		
+		for (int32 i = 0; i < Site->GetConnectorCount(); ++i)
 		{
-			if (!It->IsConnectorFree(i))
+			if (!Site->IsConnectorFree(i))
 				continue;
 			
-			const FVector ConnectorPos = It->GetConnectorWorldTransform(i).GetLocation();
+			const FVector ConnectorPos = Site->GetConnectorWorldTransform(i).GetLocation();
 			if (bDrawSnapDebug)
 				DrawDebugSphere(GetWorld(), ConnectorPos, 12.0f, 8, FColor::Cyan);
 			
@@ -196,7 +205,7 @@ bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, ACons
 			if (DistSq < BestDistSq)
 			{
 				BestDistSq = DistSq;
-				OutSite = *It;
+				OutSite = Site;
 				OutConnector = i;
 			}
 		}
@@ -251,19 +260,25 @@ bool UBuildingComponent::ChooseBestAlignment(const AConstructionSite* Site, int3
 void UBuildingComponent::FindConnections(const FTransform& Transform, TArray<FConnection>& Out) const
 {
 	Out.Reset();
-	if (!CurrentWall)
+	
+	const UConstructionSubsystem *Subsystem = GetWorld()->GetSubsystem<UConstructionSubsystem>();
+	if (!CurrentWall || !Subsystem)
 		return;
 	
 	constexpr float Tolerance = 15.0f;
 	
-	for (TActorIterator<AConstructionSite> It(GetWorld()); It; ++It)
+	for (const TWeakObjectPtr<AConstructionSite> &SitePtr : Subsystem->GetSites())
 	{
-		for (int32 i = 0; i < It->GetConnectorCount(); ++i)
+		AConstructionSite *Site = SitePtr.Get();
+		if (!Site)
+			continue;
+		
+		for (int32 i = 0; i < Site->GetConnectorCount(); ++i)
 		{
-			if (!It->IsConnectorFree(i))
+			if (!Site->IsConnectorFree(i))
 				continue;
 			
-			const FVector SitePos = It->GetConnectorWorldTransform(i).GetLocation();
+			const FVector SitePos = Site->GetConnectorWorldTransform(i).GetLocation();
 			
 			for (int32 p = 0; p < CurrentWall->Connectors.Num(); ++p)
 			{
@@ -271,7 +286,7 @@ void UBuildingComponent::FindConnections(const FTransform& Transform, TArray<FCo
 				if (FVector::DistSquared(SitePos, PreviewPos) <= FMath::Square(Tolerance))
 				{
 					FConnection Connection;
-					Connection.Site = *It;
+					Connection.Site = Site;
 					Connection.SiteConnector = i;
 					Connection.PreviewConnector = p;
 					Out.Add(Connection);
