@@ -19,6 +19,7 @@
 UBuildingComponent::UBuildingComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
+	PrimaryComponentTick.bStartWithTickEnabled = false;
 
 	PlacementDistance = 400.0f;
 	MaxSlopeAngle = 25.0f;
@@ -51,6 +52,9 @@ void UBuildingComponent::SelectWall(int32 Index)
 	PreviewMesh->SetVisibility(false);
 	bCanPlace = false;
 	bSnapped = false;
+	
+	CurrentConnections.Reset();
+	SetComponentTickEnabled(CurrentWall != nullptr);
 }
 
 void UBuildingComponent::PlaceWall()
@@ -214,7 +218,7 @@ bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, ACons
 	return OutSite != nullptr;
 }
 
-bool UBuildingComponent::ChooseBestAlignment(const AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const
+bool UBuildingComponent::ChooseBestAlignment(AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const
 {
 	const FTransform SiteTransform = Site->GetConnectorWorldTransform(SiteConnector);
 	const FBox Box = PreviewMesh->GetStaticMesh()->GetBoundingBox();
@@ -246,7 +250,7 @@ bool UBuildingComponent::ChooseBestAlignment(const AConstructionSite* Site, int3
 				BestCenterDistSq = CenterDistSq;
 				bFound = true;
 				
-				Out.Site = const_cast<AConstructionSite*>(Site);
+				Out.Site = Site;
 				Out.SiteConnector = SiteConnector;
 				Out.PrevConnector = p;
 				Out.Transform = T;

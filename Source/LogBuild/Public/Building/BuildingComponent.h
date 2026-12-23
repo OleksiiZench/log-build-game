@@ -87,6 +87,6 @@ private:
 	void InitPreviewMesh();
 	bool FindSnap(const FVector &AimPoint, const FTransform &FreeTransform, FSnapResult &Out) const;
 	bool FindNearestFreeConnector(const FVector& AimPoint, AConstructionSite*& OutSite, int32& OutConnector) const;
-	bool ChooseBestAlignment(const AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const;
+	bool ChooseBestAlignment(AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const;
 	void FindConnections(const FTransform &Transform, TArray<FConnection>& Out) const;
 };
