@@ -12,6 +12,7 @@
 #include "LogBuild.h"
 #include "Carry/CarryComponent.h"
 #include "Building/ConstructionSubsystem.h"
+#include "LogBuild.h"
 
 AConstructionSite::AConstructionSite()
 {
@@ -51,12 +52,18 @@ void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)
 {
 	if (!Definition || !Definition->Slots.IsValidIndex(NextSlot))
 		return;
-	
-	UCarryComponent* Carry = InstigatorPawn ? InstigatorPawn->FindComponentByClass<UCarryComponent>() : nullptr;
+
+	const FWallSlot &Slot = Definition->Slots[NextSlot];
+	if (!Slot.Mesh)
+	{
+		UE_LOG(LogLogBuild, Warning, TEXT("%s: slot %d has no mesh"), *GetNameSafe(Definition), NextSlot);
+		return;
+	}
+
+	UCarryComponent *Carry = InstigatorPawn ? InstigatorPawn->FindComponentByClass<UCarryComponent>() : nullptr;
 	if (!Carry || !Carry->RemoveLog())
 		return;
-	
-	const FWallSlot &Slot = Definition->Slots[NextSlot];
+
 	++NextSlot;
 	
 	if (Slot.Mesh)
@@ -80,6 +87,9 @@ void AConstructionSite::Interact_Implementation(APawn* InstigatorPawn)
 
 void AConstructionSite::Init(UWallDefinition* InDefinition, UMaterialInterface* GhostMaterial)
 {
+	if (!InDefinition)
+		return;
+	
 	Definition = InDefinition;
 	ConnectorsOccupied.Init(false, Definition->Connectors.Num());
 	GhostMeshComponent->SetStaticMesh(Definition->PreviewMesh);
@@ -111,5 +121,8 @@ void AConstructionSite::SetConnectorOccupied(int32 Index)
 
 FTransform AConstructionSite::GetConnectorWorldTransform(int32 Index) const
 {
+	if (!Definition || !Definition->Connectors.IsValidIndex(Index))
+		return GetActorTransform();
+	
 	return Definition->Connectors[Index] * GetActorTransform();
 }
