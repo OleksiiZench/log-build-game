@@ -104,3 +104,28 @@ bool UCarryComponent::DropLog()
 	
 	return true;
 }
+
+bool UCarryComponent::ToggleHammer()
+{
+	EHandItem &Right = Hands[static_cast<int32>(EHand::Right)];
+	
+	if (Right == EHandItem::Hammer)
+		Right = EHandItem::None;
+	else if (Right == EHandItem::None)
+		Right = EHandItem::Hammer;
+	else
+	{
+		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("Right hand is busy"));
+		
+		return false;
+	}
+	
+	OnHandsChanged.Broadcast();
+	
+	return true;
+}
+
+bool UCarryComponent::IsHammerEquipped() const
+{
+	return Hands[static_cast<int32>(EHand::Right)] == EHandItem::Hammer;
+}

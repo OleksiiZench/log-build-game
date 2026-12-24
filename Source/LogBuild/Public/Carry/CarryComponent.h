@@ -26,7 +26,8 @@ UENUM(BlueprintType)
 enum class EHandItem : uint8
 {
 	None,
-	Log
+	Log,
+	Hammer
 };
 
 
@@ -46,6 +47,8 @@ public:
 	bool IsFull() const;
 	EHandItem GetHandItem(EHand Hand) const;
 	bool DropLog();
+	bool ToggleHammer();
+	bool IsHammerEquipped() const;
 	
 	FOnHandsChanged OnHandsChanged;
 	

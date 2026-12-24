@@ -36,6 +36,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Hands")
 	TObjectPtr<UTexture2D> LogIcon;
 	
+	UPROPERTY(EditAnywhere, Category="Hands")
+	TObjectPtr<UTexture2D> HammerIcon;
+	
 private:
 	void Refresh();
 	void ShowItem(UImage *Icon, EHandItem Item);

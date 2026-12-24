@@ -31,10 +31,15 @@ class ALogBuildCharacter : public ACharacter
 public:
 	ALogBuildCharacter();
 	
+	UFUNCTION(BlueprintPure, Category="Hammer")
+	bool IsHammerEquipped() const;
+	
 	USkeletalMeshComponent* GetFirstPersonMesh() const;
 	UCameraComponent* GetFirstPersonCameraComponent() const;
 
 protected:
+	virtual void BeginPlay() override;
+	
 	// ~Begin APawn interface
 	virtual void SetupPlayerInputComponent(UInputComponent* InputComponent) override;
 	// ~End APawn interface
@@ -60,6 +65,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category ="Input")
 	TObjectPtr<UInputAction> PlaceAction;
 	
+	UPROPERTY(EditAnywhere, Category ="Input")
+	TObjectPtr<UInputAction> HammerAction;
+	
 	
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoAim(float Yaw, float Pitch);
@@ -73,6 +81,9 @@ protected:
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoJumpEnd();
 	
+	UFUNCTION(BlueprintImplementableEvent, Category="Hammer")
+	void OnHammerEquippedChanged(bool bEquipped);
+	
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> DropAction;
 	
@@ -83,6 +94,7 @@ protected:
 	void SelectWallInput(const FInputActionValue& Value);
 	void PlaceInput();
 	void DropInput();
+	void HammerInput();
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
@@ -99,4 +111,9 @@ private:
 	
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
 	TObjectPtr<UCarryComponent> CarryComponent;
+	
+	bool bHammerEquipped;
+	
+	
+	void HandleHandsChanged();
 };

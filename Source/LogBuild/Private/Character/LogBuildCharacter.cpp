@@ -16,6 +16,8 @@
 
 ALogBuildCharacter::ALogBuildCharacter()
 {
+	bHammerEquipped = false;
+	
 	GetCapsuleComponent()->InitCapsuleSize(34.0f, 96.0f);
 	
 	FirstPersonMesh = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("First Person Mesh"));
@@ -47,6 +49,11 @@ ALogBuildCharacter::ALogBuildCharacter()
 	GetCharacterMovement()->AirControl = 0.5f;
 }
 
+bool ALogBuildCharacter::IsHammerEquipped() const
+{
+	return bHammerEquipped;
+}
+
 USkeletalMeshComponent* ALogBuildCharacter::GetFirstPersonMesh() const
 {
 	return FirstPersonMesh;
@@ -55,6 +62,13 @@ USkeletalMeshComponent* ALogBuildCharacter::GetFirstPersonMesh() const
 UCameraComponent* ALogBuildCharacter::GetFirstPersonCameraComponent() const
 {
 	return FirstPersonCameraComponent;
+}
+
+void ALogBuildCharacter::BeginPlay()
+{
+	Super::BeginPlay();
+	
+	CarryComponent->OnHandsChanged.AddUObject(this, &ALogBuildCharacter::HandleHandsChanged);
 }
 
 void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
@@ -79,6 +93,7 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		// Building
 		EnhancedInputComponent->BindAction(SelectWallAction, ETriggerEvent::Started, this, &ALogBuildCharacter::SelectWallInput);
 		EnhancedInputComponent->BindAction(PlaceAction, ETriggerEvent::Started, this, &ALogBuildCharacter::PlaceInput);
+		EnhancedInputComponent->BindAction(HammerAction, ETriggerEvent::Started, this, &ALogBuildCharacter::HammerInput);
 	}
 	else
 	{
@@ -146,4 +161,19 @@ void ALogBuildCharacter::PlaceInput()
 void ALogBuildCharacter::DropInput()
 {
 	CarryComponent->DropLog();
+}
+
+void ALogBuildCharacter::HammerInput()
+{
+	CarryComponent->ToggleHammer();
+}
+
+void ALogBuildCharacter::HandleHandsChanged()
+{
+	const bool bNow = CarryComponent->IsHammerEquipped();
+	if (bNow == bHammerEquipped)
+		return;
+	
+	bHammerEquipped = bNow;
+	OnHammerEquippedChanged(bNow);
 }

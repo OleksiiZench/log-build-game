@@ -42,9 +42,15 @@ void UHandsWidget::ShowItem(UImage* Icon, EHandItem Item)
 	if (!Icon)
 		return;
 	
-	if (Item == EHandItem::Log && LogIcon)
+	UTexture2D *Texture = nullptr;
+	if (Item == EHandItem::Log)
+		Texture = LogIcon;
+	else if (Item == EHandItem::Hammer)
+		Texture = HammerIcon;
+	
+	if (Texture)
 	{
-		Icon->SetBrushFromTexture(LogIcon);
+		Icon->SetBrushFromTexture(Texture);
 		Icon->SetVisibility(ESlateVisibility::HitTestInvisible);
 	}
 	else
