@@ -27,6 +27,8 @@ public:
 
 	void SelectWall(int32 Index);
 	void PlaceWall();
+	const TArray<TObjectPtr<UWallDefinition>>& GetWalls() const;
+	int32 GetSelectedIndex() const;
 	
 protected:
 	UPROPERTY(EditAnywhere, Category="Building")
@@ -55,6 +57,7 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category="Building|Snap")
 	bool bDrawSnapDebug;
+	
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PreviewMesh;
@@ -81,6 +84,7 @@ private:
 	FSnapResult CurrentSnap;
 	bool bSnapped;
 	TArray<FConnection> CurrentConnections;
+	int32 SelectedIndex;
 	
 	void UpdatePreview();
 	bool IsPlacementValid(const FTransform &Transform, const FVector &GroundNormal) const;

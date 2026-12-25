@@ -13,6 +13,7 @@
 #include "Interaction/InteractionComponent.h"
 #include "Building/BuildingComponent.h"
 #include "Carry/CarryComponent.h"
+#include "Player/LogBuildPlayerController.h"
 
 ALogBuildCharacter::ALogBuildCharacter()
 {
@@ -91,9 +92,10 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		EnhancedInputComponent->BindAction(DropAction, ETriggerEvent::Started, this, &ALogBuildCharacter::DropInput);
 		
 		// Building
-		EnhancedInputComponent->BindAction(SelectWallAction, ETriggerEvent::Started, this, &ALogBuildCharacter::SelectWallInput);
 		EnhancedInputComponent->BindAction(PlaceAction, ETriggerEvent::Started, this, &ALogBuildCharacter::PlaceInput);
 		EnhancedInputComponent->BindAction(HammerAction, ETriggerEvent::Started, this, &ALogBuildCharacter::HammerInput);
+		EnhancedInputComponent->BindAction(BuildMenuAction, ETriggerEvent::Started, this, &ALogBuildCharacter::BuildMenuStartedInput);
+		EnhancedInputComponent->BindAction(BuildMenuAction, ETriggerEvent::Completed, this, &ALogBuildCharacter::BuildMenuCompletedInput);
 	}
 	else
 	{
@@ -138,8 +140,15 @@ void ALogBuildCharacter::MoveInput(const FInputActionValue& Value)
 
 void ALogBuildCharacter::LookInput(const FInputActionValue& Value)
 {
-	FVector2D LookAxisVector = Value.Get<FVector2D>();
-
+	const FVector2D LookAxisVector = Value.Get<FVector2D>();
+	
+	ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController());
+	if (PC && PC->IsBuildMenuOpen())
+	{
+		PC->AddBuildMenuInput(LookAxisVector);
+		return;
+	}
+	
 	DoAim(LookAxisVector.X, LookAxisVector.Y);
 }
 
@@ -148,13 +157,12 @@ void ALogBuildCharacter::InteractInput()
 	InteractionComponent->TryInteract();
 }
 
-void ALogBuildCharacter::SelectWallInput(const FInputActionValue& Value)
-{
-	BuildingComponent->SelectWall(FMath::RoundToInt(Value.Get<float>()) - 2);
-}
-
 void ALogBuildCharacter::PlaceInput()
 {
+	const ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController());
+	if (PC && PC->IsBuildMenuOpen())
+		return;
+	
 	BuildingComponent->PlaceWall();
 }
 
@@ -168,6 +176,21 @@ void ALogBuildCharacter::HammerInput()
 	CarryComponent->ToggleHammer();
 }
 
+void ALogBuildCharacter::BuildMenuStartedInput()
+{
+	if (!bHammerEquipped)
+		return;
+	
+	if (ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController()))
+		PC->OpenBuildMenu(BuildingComponent);
+}
+
+void ALogBuildCharacter::BuildMenuCompletedInput()
+{
+	if (ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController()))
+		PC->CloseBuildMenu(true);
+}
+
 void ALogBuildCharacter::HandleHandsChanged()
 {
 	const bool bNow = CarryComponent->IsHammerEquipped();
@@ -175,5 +198,13 @@ void ALogBuildCharacter::HandleHandsChanged()
 		return;
 	
 	bHammerEquipped = bNow;
+	if (!bNow)
+	{
+		if (ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController()))
+			PC->CloseBuildMenu(false);
+	
+		BuildingComponent->SelectWall(INDEX_NONE);
+	}
+	
 	OnHammerEquippedChanged(bNow);
 }

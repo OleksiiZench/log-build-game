@@ -60,13 +60,13 @@ protected:
 	TObjectPtr<UInputAction> InteractAction;
 	
 	UPROPERTY(EditAnywhere, Category ="Input")
-	TObjectPtr<UInputAction> SelectWallAction;
-	
-	UPROPERTY(EditAnywhere, Category ="Input")
 	TObjectPtr<UInputAction> PlaceAction;
 	
 	UPROPERTY(EditAnywhere, Category ="Input")
 	TObjectPtr<UInputAction> HammerAction;
+	
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> BuildMenuAction;
 	
 	
 	UFUNCTION(BlueprintCallable, Category="Input")
@@ -91,10 +91,11 @@ protected:
 	void MoveInput(const FInputActionValue& Value);
 	void LookInput(const FInputActionValue& Value);
 	void InteractInput();
-	void SelectWallInput(const FInputActionValue& Value);
 	void PlaceInput();
 	void DropInput();
 	void HammerInput();
+	void BuildMenuStartedInput();
+	void BuildMenuCompletedInput();
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))

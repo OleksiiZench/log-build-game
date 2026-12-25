@@ -11,6 +11,8 @@
 class UInputMappingContext;
 class UUserWidget;
 class UHandsWidget;
+class UBuildRadialWidget;
+class UBuildingComponent;
 
 
 
@@ -22,6 +24,11 @@ class LOGBUILD_API ALogBuildPlayerController : public APlayerController
 	
 public:
 	ALogBuildPlayerController();
+	
+	void OpenBuildMenu(UBuildingComponent *Building);
+	void CloseBuildMenu(bool bApply);
+	bool IsBuildMenuOpen() const;
+	void AddBuildMenuInput(const FVector2D &Delta);
 
 protected:
 	virtual void SetupInputComponent() override;
@@ -36,10 +43,19 @@ protected:
 	UPROPERTY(EditAnywhere, Category="UI")
 	TSubclassOf<UHandsWidget> HandsWidgetClass;
 	
+	UPROPERTY(EditAnywhere, Category="UI")
+	TSubclassOf<UBuildRadialWidget> BuildRadialWidgetClass;
+	
 private:
 	UPROPERTY()
 	TObjectPtr<UUserWidget> CrosshairWidget;
 	
 	UPROPERTY()
 	TObjectPtr<UHandsWidget> HandsWidget;
+	
+	UPROPERTY()
+	TObjectPtr<UBuildRadialWidget> BuildRadialWidget;
+	
+	TWeakObjectPtr<UBuildingComponent> BuildMenuTarget;
+	bool bBuildMenuOpen;
 };

@@ -9,6 +9,7 @@
 #include "WallDefinition.generated.h"
 
 class UStaticMesh;
+class UTexture2D;
 
 
 
@@ -42,4 +43,7 @@ public:
 	
 	UPROPERTY(EditAnywhere)
 	TArray<FTransform> Connectors;
+	
+	UPROPERTY(EditAnywhere, Category="Menu")
+	TObjectPtr<UTexture2D> MenuIcon;
 };

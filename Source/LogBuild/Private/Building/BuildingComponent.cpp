@@ -27,6 +27,7 @@ UBuildingComponent::UBuildingComponent()
 	SnapRadius = 150.0f;
 	bDrawSnapDebug = true;
 	bSnapped = false;
+	SelectedIndex = INDEX_NONE;
 }
 
 void UBuildingComponent::BeginPlay()
@@ -47,6 +48,8 @@ void UBuildingComponent::TickComponent(float DeltaTime, ELevelTick TickType, FAc
 void UBuildingComponent::SelectWall(int32 Index)
 {
 	CurrentWall = Walls.IsValidIndex(Index) ? Walls[Index].Get() : nullptr;
+	
+	SelectedIndex = CurrentWall ? Index : INDEX_NONE;
 	
 	PreviewMesh->SetStaticMesh(CurrentWall ? CurrentWall->PreviewMesh.Get() : nullptr);
 	PreviewMesh->SetVisibility(false);
@@ -79,6 +82,16 @@ void UBuildingComponent::PlaceWall()
 		if (AConstructionSite *Other = Connection.Site.Get())
 			Other->SetConnectorOccupied(Connection.SiteConnector);
 	}
+}
+
+const TArray<TObjectPtr<UWallDefinition>>& UBuildingComponent::GetWalls() const
+{
+	return Walls;
+}
+
+int32 UBuildingComponent::GetSelectedIndex() const
+{
+	return SelectedIndex;
 }
 
 void UBuildingComponent::UpdatePreview()
