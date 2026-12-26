@@ -9,7 +9,6 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "Materials/MaterialInterface.h"
-#include "DrawDebugHelpers.h"
 
 #include "Building/ConstructionSite.h"
 #include "Building/WallDefinition.h"
@@ -32,7 +31,6 @@ UBuildingComponent::UBuildingComponent()
 	MaxSlopeAngle = 25.0f;
 	bCanPlace = false;
 	SnapRadius = 150.0f;
-	bDrawSnapDebug = true;
 	bSnapped = false;
 	SelectedIndex = INDEX_NONE;
 	bHasPending = false;
@@ -246,9 +244,6 @@ bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, ACons
 			const float DistSq = FVector::DistSquaredXY(AimPoint, Connector.GetLocation());
 			if (DistSq >= RadiusSq || !HasFreeDirection(Connector))
 				continue;
-			
-			if (bDrawSnapDebug)
-				DrawDebugSphere(GetWorld(), Connector.GetLocation(), 12.0f, 8, FColor::Cyan);
 			
 			if (DistSq < BestDistSq)
 			{

@@ -3,7 +3,6 @@
 
 #include "Carry/CarryComponent.h"
 
-#include "Engine/Engine.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
@@ -33,8 +32,6 @@ bool UCarryComponent::AddLog()
 		}
 	}
 	
-	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("Hands are full"));
-	
 	return false;
 }
 
@@ -50,8 +47,6 @@ bool UCarryComponent::RemoveLog()
 			return true;
 		}
 	}
-	
-	GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("No log in hands"));
 	
 	return false;
 }
@@ -114,11 +109,7 @@ bool UCarryComponent::ToggleHammer()
 	else if (Right == EHandItem::None)
 		Right = EHandItem::Hammer;
 	else
-	{
-		GEngine->AddOnScreenDebugMessage(-1, 2.0f, FColor::Red, TEXT("Right hand is busy"));
-		
 		return false;
-	}
 	
 	OnHandsChanged.Broadcast();
 	

@@ -27,9 +27,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Interaction")
 	float InteractDistance;
 	
-	UPROPERTY(EditAnywhere, Category = "Interaction")
-	bool bDrawDebug;
-	
 private:
 	TWeakObjectPtr<AActor> FocusedActor;
 	

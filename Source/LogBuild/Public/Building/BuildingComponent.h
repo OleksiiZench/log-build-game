@@ -58,9 +58,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Building|Snap")
 	float SnapRadius;
 	
-	UPROPERTY(EditAnywhere, Category="Building|Snap")
-	bool bDrawSnapDebug;
-	
 private:
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> PreviewMesh;

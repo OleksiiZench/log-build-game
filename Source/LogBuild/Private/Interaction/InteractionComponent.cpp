@@ -3,33 +3,24 @@
 
 #include "Interaction/InteractionComponent.h"
 
-#include "DrawDebugHelpers.h"
 #include "Engine/World.h"
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 
 #include "Interaction/Interactable.h"
-#include "LogBuild.h"
 
 UInteractionComponent::UInteractionComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
 
 	InteractDistance = 250.0f;
-	bDrawDebug = true;
 }
 
 void UInteractionComponent::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
 {
 	Super::TickComponent(DeltaTime, TickType, ThisTickFunction);
-
-	AActor *NewFocus = FindInteractable();
 	
-	if (NewFocus != FocusedActor.Get())
-	{
-		FocusedActor = NewFocus;
-		UE_LOG(LogLogBuild, Log, TEXT("Focus: %s"), *GetNameSafe(NewFocus));
-	}
+	FocusedActor = FindInteractable();
 }
 
 void UInteractionComponent::TryInteract()
@@ -58,9 +49,6 @@ AActor* UInteractionComponent::FindInteractable() const
 	
 	FHitResult HitResult;
 	GetWorld()->LineTraceSingleByChannel(HitResult, Start, End, ECC_Visibility, CollisionParams);
-	
-	if (bDrawDebug && HitResult.bBlockingHit)
-		DrawDebugPoint(GetWorld(), HitResult.ImpactPoint, 8.0f, FColor::Green);
 	
 	AActor *HitActor = HitResult.GetActor();
 	
