@@ -90,7 +90,6 @@ private:
 	bool bHasPending;
 	TWeakObjectPtr<UWallDefinition> PendingWall;
 	FTransform PendingTransform;
-	TArray<FConnection> PendingConnections;
 	int32 SelectedIndex;
 	
 	void UpdatePreview();
@@ -100,4 +99,6 @@ private:
 	bool FindNearestFreeConnector(const FVector& AimPoint, AConstructionSite*& OutSite, int32& OutConnector) const;
 	bool ChooseBestAlignment(AConstructionSite* Site, int32 SiteConnector, const FVector& AimPoint, const FTransform& FreeTransform, FSnapResult& Out) const;
 	void FindConnections(const FTransform &Transform, TArray<FConnection>& Out) const;
+	bool IsDirectionOccupied(const FVector &NodePos, const FVector &Direction) const;
+	bool HasFreeDirection(const FTransform &Connector) const;
 };

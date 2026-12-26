@@ -16,6 +16,13 @@
 #include "LogBuild.h"
 #include "Building/ConstructionSubsystem.h"
 
+namespace
+{
+	constexpr float NodeTolerance = 15.0f;
+	
+	constexpr float SameDirectionDot = 0.7f;
+}
+
 UBuildingComponent::UBuildingComponent()
 {
 	PrimaryComponentTick.bCanEverTick = true;
@@ -68,7 +75,6 @@ bool UBuildingComponent::BeginPlacement()
 	
 	PendingWall = CurrentWall;
 	PendingTransform = PreviewMesh->GetComponentTransform();
-	PendingConnections = CurrentConnections;
 	bHasPending = true;
 	
 	return true;
@@ -81,7 +87,6 @@ void UBuildingComponent::CommitPlacement()
 	
 	UWallDefinition *Wall = PendingWall.Get();
 	const FTransform Transform = PendingTransform;
-	const TArray<FConnection> Connections = PendingConnections;
 	CancelPlacement();
 	
 	if (!Wall)
@@ -96,21 +101,12 @@ void UBuildingComponent::CommitPlacement()
 		return;
 	
 	Site->Init(Wall, GhostMaterial);
-	
-	for (const FConnection &Connection : Connections)
-	{
-		Site->SetConnectorOccupied(Connection.PreviewConnector);
-		
-		if (AConstructionSite *Other = Connection.Site.Get())
-			Other->SetConnectorOccupied(Connection.SiteConnector);
-	}
 }
 
 void UBuildingComponent::CancelPlacement()
 {
 	bHasPending = false;
 	PendingWall.Reset();
-	PendingConnections.Reset();
 }
 
 bool UBuildingComponent::HasPendingPlacement() const
@@ -235,7 +231,8 @@ bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, ACons
 	if (!Subsystem)
 		return false;
 	
-	float BestDistSq = FMath::Square(SnapRadius);
+	const float RadiusSq = FMath::Square(SnapRadius);
+	float BestDistSq = RadiusSq;
 	
 	for (const TWeakObjectPtr<AConstructionSite> &SitePtr : Subsystem->GetSites())
 	{
@@ -245,14 +242,14 @@ bool UBuildingComponent::FindNearestFreeConnector(const FVector& AimPoint, ACons
 		
 		for (int32 i = 0; i < Site->GetConnectorCount(); ++i)
 		{
-			if (!Site->IsConnectorFree(i))
+			const FTransform Connector = Site->GetConnectorWorldTransform(i);
+			const float DistSq = FVector::DistSquaredXY(AimPoint, Connector.GetLocation());
+			if (DistSq >= RadiusSq || !HasFreeDirection(Connector))
 				continue;
 			
-			const FVector ConnectorPos = Site->GetConnectorWorldTransform(i).GetLocation();
 			if (bDrawSnapDebug)
-				DrawDebugSphere(GetWorld(), ConnectorPos, 12.0f, 8, FColor::Cyan);
+				DrawDebugSphere(GetWorld(), Connector.GetLocation(), 12.0f, 8, FColor::Cyan);
 			
-			const float DistSq = FVector::DistSquaredXY(AimPoint, ConnectorPos);
 			if (DistSq < BestDistSq)
 			{
 				BestDistSq = DistSq;
@@ -279,6 +276,10 @@ bool UBuildingComponent::ChooseBestAlignment(AConstructionSite* Site, int32 Site
 	{
 		for (const float Extra : {0.0f, 90.0f, -90.0f})
 		{
+			const FVector BodyDirection = FRotator(0.0f, SiteTransform.Rotator().Yaw + Extra, 0.0f).Vector();
+			if (IsDirectionOccupied(SiteTransform.GetLocation(), BodyDirection))
+				continue;
+			
 			const FTransform Target(
 				FRotator(0.0f, SiteTransform.Rotator().Yaw + 180.0f + Extra, 0.0f),
 				SiteTransform.GetLocation());
@@ -316,8 +317,6 @@ void UBuildingComponent::FindConnections(const FTransform& Transform, TArray<FCo
 	if (!CurrentWall || !Subsystem)
 		return;
 	
-	constexpr float Tolerance = 15.0f;
-	
 	for (const TWeakObjectPtr<AConstructionSite> &SitePtr : Subsystem->GetSites())
 	{
 		AConstructionSite *Site = SitePtr.Get();
@@ -326,23 +325,65 @@ void UBuildingComponent::FindConnections(const FTransform& Transform, TArray<FCo
 		
 		for (int32 i = 0; i < Site->GetConnectorCount(); ++i)
 		{
-			if (!Site->IsConnectorFree(i))
-				continue;
-			
-			const FVector SitePos = Site->GetConnectorWorldTransform(i).GetLocation();
+			const FTransform SiteConnector = Site->GetConnectorWorldTransform(i);
 			
 			for (int32 p = 0; p < CurrentWall->Connectors.Num(); ++p)
 			{
-				const FVector PreviewPos = (CurrentWall->Connectors[p] * Transform).GetLocation();
-				if (FVector::DistSquared(SitePos, PreviewPos) <= FMath::Square(Tolerance))
-				{
-					FConnection Connection;
-					Connection.Site = Site;
-					Connection.SiteConnector = i;
-					Connection.PreviewConnector = p;
-					Out.Add(Connection);
-				}
+				const FTransform PreviewConnector = CurrentWall->Connectors[p] * Transform;
+				if (FVector::DistSquared(SiteConnector.GetLocation(), PreviewConnector.GetLocation()) > FMath::Square(NodeTolerance))
+					continue;
+				
+				const float Dot = FVector::DotProduct(SiteConnector.GetUnitAxis(EAxis::X), PreviewConnector.GetUnitAxis(EAxis::X));
+				if (Dot > SameDirectionDot)
+					continue;
+				
+				FConnection Connection;
+				Connection.Site = Site;
+				Connection.SiteConnector = i;
+				Connection.PreviewConnector = p;
+				Out.Add(Connection);
 			}
 		}
 	}
+}
+
+bool UBuildingComponent::IsDirectionOccupied(const FVector &NodePos, const FVector &Direction) const
+{
+	const UConstructionSubsystem *Subsystem = GetWorld()->GetSubsystem<UConstructionSubsystem>();
+	if (!Subsystem)
+		return false;
+	
+	for (const TWeakObjectPtr<AConstructionSite> &SitePtr : Subsystem->GetSites())
+	{
+		const AConstructionSite *Site = SitePtr.Get();
+		if (!Site)
+			continue;
+		
+		for (int32 i = 0; i < Site->GetConnectorCount(); ++i)
+		{
+			const FTransform Connector = Site->GetConnectorWorldTransform(i);
+			if (FVector::DistSquared(Connector.GetLocation(), NodePos) > FMath::Square(NodeTolerance))
+				continue;
+			
+			const FVector BodyDirection = -Connector.GetUnitAxis(EAxis::X);
+			if (FVector::DotProduct(BodyDirection, Direction) > SameDirectionDot)
+				return true;
+		}
+	}
+	
+	return false;
+}
+
+bool UBuildingComponent::HasFreeDirection(const FTransform &Connector) const
+{
+	const FVector NodePos = Connector.GetLocation();
+	const FVector Outward = Connector.GetUnitAxis(EAxis::X);
+	
+	for (const float Extra : {0.0f, 90.0f, -90.0f})
+	{
+		if (!IsDirectionOccupied(NodePos, FRotator(0.0f, Extra, 0.0f).RotateVector(Outward)))
+			return true;
+	}
+	
+	return false;
 }

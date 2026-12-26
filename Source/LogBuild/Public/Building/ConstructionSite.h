@@ -33,8 +33,6 @@ public:
 	
 	void Init(UWallDefinition* InDefinition, UMaterialInterface* GhostMaterial);
 	int32 GetConnectorCount() const;
-	bool IsConnectorFree(int32 Index) const;
-	void SetConnectorOccupied(int32 Index);
 	FTransform GetConnectorWorldTransform(int32 Index) const;
 
 private:
@@ -47,6 +45,5 @@ private:
 	UPROPERTY(VisibleAnywhere)
 	TArray<TObjectPtr<UStaticMeshComponent>> PlacedLogs;
 	
-	TArray<bool> ConnectorsOccupied;
 	int32 NextSlot;
 };

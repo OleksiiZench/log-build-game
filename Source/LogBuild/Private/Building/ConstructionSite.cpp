@@ -91,7 +91,6 @@ void AConstructionSite::Init(UWallDefinition* InDefinition, UMaterialInterface* 
 		return;
 	
 	Definition = InDefinition;
-	ConnectorsOccupied.Init(false, Definition->Connectors.Num());
 	GhostMeshComponent->SetStaticMesh(Definition->PreviewMesh);
 	
 	if (GhostMaterial)
@@ -106,17 +105,6 @@ void AConstructionSite::Init(UWallDefinition* InDefinition, UMaterialInterface* 
 int32 AConstructionSite::GetConnectorCount() const
 {
 	return Definition ? Definition->Connectors.Num() : 0;
-}
-
-bool AConstructionSite::IsConnectorFree(int32 Index) const
-{
-	return ConnectorsOccupied.IsValidIndex(Index) && !ConnectorsOccupied[Index];
-}
-
-void AConstructionSite::SetConnectorOccupied(int32 Index)
-{
-	if (ConnectorsOccupied.IsValidIndex(Index))
-		ConnectorsOccupied[Index] = true;
 }
 
 FTransform AConstructionSite::GetConnectorWorldTransform(int32 Index) const
