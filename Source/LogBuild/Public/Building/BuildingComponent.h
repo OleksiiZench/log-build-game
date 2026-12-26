@@ -26,7 +26,10 @@ public:
 	virtual void TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction) override;
 
 	void SelectWall(int32 Index);
-	void PlaceWall();
+	bool BeginPlacement();
+	void CommitPlacement();
+	void CancelPlacement();
+	bool HasPendingPlacement() const;
 	const TArray<TObjectPtr<UWallDefinition>>& GetWalls() const;
 	int32 GetSelectedIndex() const;
 	
@@ -84,6 +87,10 @@ private:
 	FSnapResult CurrentSnap;
 	bool bSnapped;
 	TArray<FConnection> CurrentConnections;
+	bool bHasPending;
+	TWeakObjectPtr<UWallDefinition> PendingWall;
+	FTransform PendingTransform;
+	TArray<FConnection> PendingConnections;
 	int32 SelectedIndex;
 	
 	void UpdatePreview();

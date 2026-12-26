@@ -8,6 +8,7 @@
 #include "EnhancedInputComponent.h"
 #include "InputActionValue.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Animation/AnimMontage.h"
 
 #include "LogBuild.h"
 #include "Interaction/InteractionComponent.h"
@@ -18,6 +19,7 @@
 ALogBuildCharacter::ALogBuildCharacter()
 {
 	bHammerEquipped = false;
+	bSwinging = false;
 	
 	GetCapsuleComponent()->InitCapsuleSize(34.0f, 96.0f);
 	
@@ -63,6 +65,11 @@ USkeletalMeshComponent* ALogBuildCharacter::GetFirstPersonMesh() const
 UCameraComponent* ALogBuildCharacter::GetFirstPersonCameraComponent() const
 {
 	return FirstPersonCameraComponent;
+}
+
+void ALogBuildCharacter::OnHammerHit()
+{
+	BuildingComponent->CommitPlacement();
 }
 
 void ALogBuildCharacter::BeginPlay()
@@ -163,7 +170,24 @@ void ALogBuildCharacter::PlaceInput()
 	if (PC && PC->IsBuildMenuOpen())
 		return;
 	
-	BuildingComponent->PlaceWall();
+	if (!bHammerEquipped || bSwinging || !HammerSwingMontage)
+		return;
+	
+	UAnimInstance *AnimInstance = GetMesh()->GetAnimInstance();
+	if (!AnimInstance || !BuildingComponent->BeginPlacement())
+		return;
+	
+	if (AnimInstance->Montage_Play(HammerSwingMontage) <= 0.0f)
+	{
+		BuildingComponent->CancelPlacement();
+		return;
+	}
+	
+	bSwinging = true;
+	
+	FOnMontageEnded EndDelegate;
+	EndDelegate.BindUObject(this, &ALogBuildCharacter::OnSwingMontageEnded);
+	AnimInstance->Montage_SetEndDelegate(EndDelegate, HammerSwingMontage);
 }
 
 void ALogBuildCharacter::DropInput()
@@ -204,7 +228,28 @@ void ALogBuildCharacter::HandleHandsChanged()
 			PC->CloseBuildMenu(false);
 	
 		BuildingComponent->SelectWall(INDEX_NONE);
+		
+		BuildingComponent->CancelPlacement();
+
+		if (bSwinging)
+		{
+			if (UAnimInstance *AnimInstance = GetMesh()->GetAnimInstance())
+				AnimInstance->Montage_Stop(0.1f, HammerSwingMontage);
+		}
 	}
 	
 	OnHammerEquippedChanged(bNow);
+}
+
+void ALogBuildCharacter::OnSwingMontageEnded(UAnimMontage *Montage, bool bInterrupted)
+{
+	bSwinging = false;
+	
+	if (BuildingComponent->HasPendingPlacement())
+	{
+		if (!bInterrupted)
+			UE_LOG(LogLogBuild, Warning, TEXT("Hammer swing ended without a hit notify, wall was not placed"));
+		
+		BuildingComponent->CancelPlacement();
+	}
 }

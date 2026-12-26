@@ -28,6 +28,7 @@ UBuildingComponent::UBuildingComponent()
 	bDrawSnapDebug = true;
 	bSnapped = false;
 	SelectedIndex = INDEX_NONE;
+	bHasPending = false;
 }
 
 void UBuildingComponent::BeginPlay()
@@ -60,28 +61,61 @@ void UBuildingComponent::SelectWall(int32 Index)
 	SetComponentTickEnabled(CurrentWall != nullptr);
 }
 
-void UBuildingComponent::PlaceWall()
+bool UBuildingComponent::BeginPlacement()
 {
-	if (!bCanPlace || !CurrentWall)
+	if (!bCanPlace || !CurrentWall || !PreviewMesh)
+		return false;
+	
+	PendingWall = CurrentWall;
+	PendingTransform = PreviewMesh->GetComponentTransform();
+	PendingConnections = CurrentConnections;
+	bHasPending = true;
+	
+	return true;
+}
+
+void UBuildingComponent::CommitPlacement()
+{
+	if (!bHasPending)
+		return;
+	
+	UWallDefinition *Wall = PendingWall.Get();
+	const FTransform Transform = PendingTransform;
+	const TArray<FConnection> Connections = PendingConnections;
+	CancelPlacement();
+	
+	if (!Wall)
 		return;
 	
 	FActorSpawnParameters SpawnParams;
 	SpawnParams.Owner = GetOwner();
 	SpawnParams.SpawnCollisionHandlingOverride = ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
 	
-	AConstructionSite *Site = GetWorld()->SpawnActor<AConstructionSite>(AConstructionSite::StaticClass(), PreviewMesh->GetComponentTransform(), SpawnParams);
+	AConstructionSite *Site = GetWorld()->SpawnActor<AConstructionSite>(AConstructionSite::StaticClass(), Transform, SpawnParams);
 	if (!Site)
 		return;
 	
-	Site->Init(CurrentWall, GhostMaterial);
+	Site->Init(Wall, GhostMaterial);
 	
-	for (const FConnection &Connection : CurrentConnections)
+	for (const FConnection &Connection : Connections)
 	{
 		Site->SetConnectorOccupied(Connection.PreviewConnector);
 		
 		if (AConstructionSite *Other = Connection.Site.Get())
 			Other->SetConnectorOccupied(Connection.SiteConnector);
 	}
+}
+
+void UBuildingComponent::CancelPlacement()
+{
+	bHasPending = false;
+	PendingWall.Reset();
+	PendingConnections.Reset();
+}
+
+bool UBuildingComponent::HasPendingPlacement() const
+{
+	return bHasPending;
 }
 
 const TArray<TObjectPtr<UWallDefinition>>& UBuildingComponent::GetWalls() const

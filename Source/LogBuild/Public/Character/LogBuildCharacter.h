@@ -16,6 +16,7 @@ class UInputAction;
 class UInteractionComponent;
 class UBuildingComponent;
 class UCarryComponent;
+class UAnimMontage;
 struct FInputActionValue;
 
 DECLARE_LOG_CATEGORY_EXTERN(LogTemplateCharacter, Log, All);
@@ -36,6 +37,8 @@ public:
 	
 	USkeletalMeshComponent* GetFirstPersonMesh() const;
 	UCameraComponent* GetFirstPersonCameraComponent() const;
+	
+	void OnHammerHit();
 
 protected:
 	virtual void BeginPlay() override;
@@ -68,6 +71,12 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> BuildMenuAction;
 	
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> DropAction;
+	
+	UPROPERTY(EditAnywhere, Category="Hammer")
+	TObjectPtr<UAnimMontage> HammerSwingMontage;
+	
 	
 	UFUNCTION(BlueprintCallable, Category="Input")
 	virtual void DoAim(float Yaw, float Pitch);
@@ -83,9 +92,6 @@ protected:
 	
 	UFUNCTION(BlueprintImplementableEvent, Category="Hammer")
 	void OnHammerEquippedChanged(bool bEquipped);
-	
-	UPROPERTY(EditAnywhere, Category="Input")
-	TObjectPtr<UInputAction> DropAction;
 	
 
 	void MoveInput(const FInputActionValue& Value);
@@ -114,7 +120,10 @@ private:
 	TObjectPtr<UCarryComponent> CarryComponent;
 	
 	bool bHammerEquipped;
+	bool bSwinging;
 	
 	
 	void HandleHandsChanged();
+	
+	void OnSwingMontageEnded(UAnimMontage *Montage, bool bInterrupted);
 };
