@@ -32,6 +32,10 @@ public:
 	bool HasPendingPlacement() const;
 	const TArray<TObjectPtr<UWallDefinition>>& GetWalls() const;
 	int32 GetSelectedIndex() const;
+	bool BeginDemolish();
+	void CommitDemolish();
+	void CancelDemolish();
+	bool HasPendingDemolish() const;
 	
 protected:
 	UPROPERTY(EditAnywhere, Category="Building")
@@ -57,6 +61,9 @@ protected:
 	
 	UPROPERTY(EditAnywhere, Category="Building|Snap")
 	float SnapRadius;
+	
+	UPROPERTY(EditAnywhere, Category="Building")
+	float DemolishDistance;
 	
 private:
 	UPROPERTY(Transient)
@@ -88,6 +95,7 @@ private:
 	TWeakObjectPtr<UWallDefinition> PendingWall;
 	FTransform PendingTransform;
 	int32 SelectedIndex;
+	TWeakObjectPtr<AConstructionSite> DemolishTarget;
 	
 	void UpdatePreview();
 	bool IsPlacementValid(const FTransform &Transform, const FVector &GroundNormal) const;

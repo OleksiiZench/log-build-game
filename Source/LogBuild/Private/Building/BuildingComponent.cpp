@@ -34,6 +34,7 @@ UBuildingComponent::UBuildingComponent()
 	bSnapped = false;
 	SelectedIndex = INDEX_NONE;
 	bHasPending = false;
+	DemolishDistance = 350.0f;
 }
 
 void UBuildingComponent::BeginPlay()
@@ -120,6 +121,51 @@ const TArray<TObjectPtr<UWallDefinition>>& UBuildingComponent::GetWalls() const
 int32 UBuildingComponent::GetSelectedIndex() const
 {
 	return SelectedIndex;
+}
+
+bool UBuildingComponent::BeginDemolish()
+{
+	const APawn *Pawn = Cast<APawn>(GetOwner());
+	const APlayerController *PC = Pawn ? Cast<APlayerController>(Pawn->GetController()) : nullptr;
+	if (!PC)
+		return false;
+	
+	FVector ViewLocation;
+	FRotator ViewRotation;
+	PC->GetPlayerViewPoint(ViewLocation, ViewRotation);
+	const FVector End = ViewLocation + ViewRotation.Vector() * DemolishDistance;
+	
+	FCollisionQueryParams QueryParams;
+	QueryParams.AddIgnoredActor(Pawn);
+	
+	FHitResult HitResult;
+	if (!GetWorld()->LineTraceSingleByChannel(HitResult, ViewLocation, End, ECC_Visibility, QueryParams))
+		return false;
+	
+	AConstructionSite *Site = Cast<AConstructionSite>(HitResult.GetActor());
+	if (!Site)
+		return false;
+	
+	DemolishTarget = Site;
+	return true;
+}
+
+void UBuildingComponent::CommitDemolish()
+{
+	if (AConstructionSite *Site = DemolishTarget.Get())
+		Site->Destroy();
+	
+	DemolishTarget.Reset();
+}
+
+void UBuildingComponent::CancelDemolish()
+{
+	DemolishTarget.Reset();
+}
+
+bool UBuildingComponent::HasPendingDemolish() const
+{
+	return DemolishTarget.IsValid();
 }
 
 void UBuildingComponent::UpdatePreview()

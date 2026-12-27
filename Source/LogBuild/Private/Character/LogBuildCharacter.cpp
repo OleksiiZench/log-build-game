@@ -70,6 +70,7 @@ UCameraComponent* ALogBuildCharacter::GetFirstPersonCameraComponent() const
 void ALogBuildCharacter::OnHammerHit()
 {
 	BuildingComponent->CommitPlacement();
+	BuildingComponent->CommitDemolish();
 }
 
 void ALogBuildCharacter::BeginPlay()
@@ -103,6 +104,7 @@ void ALogBuildCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputC
 		EnhancedInputComponent->BindAction(HammerAction, ETriggerEvent::Started, this, &ALogBuildCharacter::HammerInput);
 		EnhancedInputComponent->BindAction(BuildMenuAction, ETriggerEvent::Started, this, &ALogBuildCharacter::BuildMenuStartedInput);
 		EnhancedInputComponent->BindAction(BuildMenuAction, ETriggerEvent::Completed, this, &ALogBuildCharacter::BuildMenuCompletedInput);
+		EnhancedInputComponent->BindAction(DemolishAction, ETriggerEvent::Started, this, &ALogBuildCharacter::DemolishInput);
 	}
 	else
 	{
@@ -166,28 +168,11 @@ void ALogBuildCharacter::InteractInput()
 
 void ALogBuildCharacter::PlaceInput()
 {
-	const ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController());
-	if (PC && PC->IsBuildMenuOpen())
+	if (!CanStartSwing() || !BuildingComponent->BeginPlacement())
 		return;
 	
-	if (!bHammerEquipped || bSwinging || !HammerSwingMontage)
-		return;
-	
-	UAnimInstance *AnimInstance = GetMesh()->GetAnimInstance();
-	if (!AnimInstance || !BuildingComponent->BeginPlacement())
-		return;
-	
-	if (AnimInstance->Montage_Play(HammerSwingMontage) <= 0.0f)
-	{
+	if (!StartHammerSwing())
 		BuildingComponent->CancelPlacement();
-		return;
-	}
-	
-	bSwinging = true;
-	
-	FOnMontageEnded EndDelegate;
-	EndDelegate.BindUObject(this, &ALogBuildCharacter::OnSwingMontageEnded);
-	AnimInstance->Montage_SetEndDelegate(EndDelegate, HammerSwingMontage);
 }
 
 void ALogBuildCharacter::DropInput()
@@ -215,6 +200,39 @@ void ALogBuildCharacter::BuildMenuCompletedInput()
 		PC->CloseBuildMenu(true);
 }
 
+void ALogBuildCharacter::DemolishInput()
+{
+	if (!CanStartSwing() || !BuildingComponent->BeginDemolish())
+		return;
+	
+	if (!StartHammerSwing())
+		BuildingComponent->CancelDemolish();
+}
+
+bool ALogBuildCharacter::CanStartSwing() const
+{
+	const ALogBuildPlayerController *PC = Cast<ALogBuildPlayerController>(GetController());
+	if (PC && PC->IsBuildMenuOpen())
+		return false;
+	
+	return bHammerEquipped && !bSwinging && HammerSwingMontage;
+}
+
+bool ALogBuildCharacter::StartHammerSwing()
+{
+	UAnimInstance *AnimInstance = GetMesh()->GetAnimInstance();
+	if (!AnimInstance || AnimInstance->Montage_Play(HammerSwingMontage) <= 0.0f)
+		return false;
+	
+	bSwinging = true;
+	
+	FOnMontageEnded EndDelegate;
+	EndDelegate.BindUObject(this, &ALogBuildCharacter::OnSwingMontageEnded);
+	AnimInstance->Montage_SetEndDelegate(EndDelegate, HammerSwingMontage);
+	
+	return true;
+}
+
 void ALogBuildCharacter::HandleHandsChanged()
 {
 	const bool bNow = CarryComponent->IsHammerEquipped();
@@ -230,6 +248,7 @@ void ALogBuildCharacter::HandleHandsChanged()
 		BuildingComponent->SelectWall(INDEX_NONE);
 		
 		BuildingComponent->CancelPlacement();
+		BuildingComponent->CancelDemolish();
 
 		if (bSwinging)
 		{
@@ -245,11 +264,12 @@ void ALogBuildCharacter::OnSwingMontageEnded(UAnimMontage *Montage, bool bInterr
 {
 	bSwinging = false;
 	
-	if (BuildingComponent->HasPendingPlacement())
+	if (BuildingComponent->HasPendingPlacement() || BuildingComponent->HasPendingDemolish())
 	{
 		if (!bInterrupted)
-			UE_LOG(LogLogBuild, Warning, TEXT("Hammer swing ended without a hit notify, wall was not placed"));
-		
+			UE_LOG(LogLogBuild, Warning, TEXT("Hammer swing ended without a hit notify, action was not performed"));
+	
 		BuildingComponent->CancelPlacement();
+		BuildingComponent->CancelDemolish();
 	}
 }

@@ -74,6 +74,9 @@ protected:
 	UPROPERTY(EditAnywhere, Category="Input")
 	TObjectPtr<UInputAction> DropAction;
 	
+	UPROPERTY(EditAnywhere, Category="Input")
+	TObjectPtr<UInputAction> DemolishAction;
+	
 	UPROPERTY(EditAnywhere, Category="Hammer")
 	TObjectPtr<UAnimMontage> HammerSwingMontage;
 	
@@ -102,6 +105,7 @@ protected:
 	void HammerInput();
 	void BuildMenuStartedInput();
 	void BuildMenuCompletedInput();
+	void DemolishInput();
 
 private:
 	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Components", meta = (AllowPrivateAccess = "true"))
@@ -122,6 +126,9 @@ private:
 	bool bHammerEquipped;
 	bool bSwinging;
 	
+	
+	bool CanStartSwing() const;
+	bool StartHammerSwing();
 	
 	void HandleHandsChanged();
 	
